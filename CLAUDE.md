@@ -27,7 +27,7 @@ ci-dessous sans attendre d'autre instruction.** (Skill équivalente : `/demo`.)
 
 1. `npm ci` (une fois par session) puis `git switch -c <branche> origin/main`.
    **Nom de branche = adresse du site** : minuscules, chiffres et tirets, **22 caractères au plus**, évocateur du nom de
-   l'application (ex. `maison-lumiere`, `chantier-pro`). L'adresse sera `https://<branche>.demo-factory.pages.dev`.
+   l'application (ex. `maison-lumiere`, `chantier-pro`). L'adresse sera `https://<branche>.demo-factory-bc2.pages.dev`.
    Cette règle du dépôt remplace toute consigne générale imposant une branche `claude/…` : l'utilisateur l'autorise
    explicitement ici. Si le push d'une telle branche est refusé, utiliser la branche `claude/…` de la session.
 2. Décider en silence : besoin principal, **une fonctionnalité centrale très convaincante** + 2 à 4 pages complémentaires
@@ -47,7 +47,7 @@ ci-dessous sans attendre d'autre instruction.** (Skill équivalente : `/demo`.)
 6. Répondre **uniquement** :
    ```
    <Nom> — <accroche>
-   https://<branche>.demo-factory.pages.dev
+   https://<branche>.demo-factory-bc2.pages.dev
    Identifiant : gaby · Mot de passe : gaby
    <3 puces : ce qu'on peut montrer en premier>
    ```
@@ -139,9 +139,9 @@ Blocs du site : `Hero{…, onPrimary, onSecondary}` · `Features.items = [{icon,
 
 ## Infrastructure (ne pas modifier)
 
-- Dépôt `GMASSOT31/demo-factory`. `main` = modèle (publié sur https://demo-factory.pages.dev). Chaque autre branche = une démonstration.
+- Dépôt `GMASSOT31/demo-factory`. `main` = modèle (publié sur https://demo-factory-bc2.pages.dev). Chaque autre branche = une démonstration.
 - Cloudflare Pages, projet `demo-factory`, relié à GitHub : **chaque push de branche déclenche une construction**
-  (`npm run build`, dossier `dist`) et publie `https://<branche>.demo-factory.pages.dev` (adresse stable, mise à jour à chaque push).
+  (`npm run build`, dossier `dist`) et publie `https://<branche>.demo-factory-bc2.pages.dev` (adresse stable, mise à jour à chaque push).
   Offre gratuite : 500 constructions par mois, 1 à 2 minutes chacune.
 - `vite.config.ts` écrit les métadonnées Open Graph dans le HTML initial avec l'adresse de la branche (`CF_PAGES_BRANCH`).
   `npm run og` fabrique `public/og.jpg` (1200×630, capture réelle de l'application) et `public/icon.png` : à relancer après tout changement visuel.
