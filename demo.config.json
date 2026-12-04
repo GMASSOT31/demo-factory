@@ -1,9 +1,10 @@
 {
-  "slug": "atelier",
-  "name": "Atelier",
-  "tagline": "Le socle des démonstrations",
-  "description": "Bibliothèque de composants métier prête à l'emploi : pilotage, clients, planning, stock et documents.",
-  "color": "#4338ca",
+  "slug": "salon-capucine",
+  "name": "Capucine",
+  "tagline": "Le carnet de rendez-vous du salon",
+  "description": "Planning des coiffeuses, fiches clientes, rappels de rendez-vous et rentabilité de chaque prestation, depuis le téléphone.",
+  "color": "#a3325f",
   "public": false,
-  "ogPath": "#/"
+  "ogPath": "#/planning",
+  "checkPaths": ["clientes/c1"]
 }
