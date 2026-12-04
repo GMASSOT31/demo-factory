@@ -45,13 +45,13 @@ try {
     ok(await page.locator('input[name="login"]').count() === 0, `${name} · connexion gaby/gaby`)
 
     const ids = [...new Set(await page.locator('[data-nav]').evaluateAll((els) => els.map((e) => e.dataset.nav)))].filter((i) => i !== '_plus')
-    const more = mobile ? ids : ids
+    const more = [...ids, ...(cfg.checkPaths ?? [])] // checkPaths : sous-pages à contrôler aussi (ex. "chantiers/ch1")
     for (const id of more.length ? more : ['']) {
       if (id) { await page.evaluate((i) => { location.hash = '#/' + i }, id); await page.waitForTimeout(450) }
       const text = (await page.locator('main').first().innerText().catch(() => '')).trim()
       ok(text.length > 20, `${name} · page « ${id || 'accueil'} » affichée`)
       await overflow(`page « ${id || 'accueil'} »`)
-      await snap(id || 'accueil')
+      await snap((id || 'accueil').replace(/\//g, '-'))
     }
     await page.reload(); await page.waitForTimeout(400)
     ok(await page.locator('input[name="login"]').count() === 0, `${name} · session conservée après rechargement`)

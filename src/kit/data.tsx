@@ -132,7 +132,7 @@ export function SmartForm({ fields, initial, onSubmit, submitLabel = 'Enregistre
   const set = (k: string, val: unknown) => setV((p) => ({ ...p, [k]: val }))
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const out: Values = { ...v }
+    const out: Values = { ...initial, ...v } // les clés de `initial` absentes du schéma (id, lien vers un parent…) sont conservées
     for (const f of fields) if (f.type === 'number') out[f.name] = v[f.name] === '' ? 0 : Number(String(v[f.name]).replace(',', '.'))
     onSubmit(out)
   }

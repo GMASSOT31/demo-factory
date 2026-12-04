@@ -29,7 +29,7 @@ export function TaskList({ tasks, onToggle, onAdd, onRemove, placeholder = 'Ajou
                 {t.done && <Check size={13} strokeWidth={3} />}
               </button>
               <span className="min-w-0 flex-1">
-                <span className={cx('block truncate text-sm transition', t.done && 'text-faint line-through')}>{t.title}</span>
+                <span className={cx('line-clamp-2 text-sm transition', t.done && 'text-faint line-through')}>{t.title}</span>
                 {(t.due || t.who) && <span className={cx('block truncate text-xs', late ? 'font-medium text-danger' : 'text-muted')}>{[t.due && relativeDay(t.due), t.who].filter(Boolean).join(' · ')}</span>}
               </span>
               {t.tag && <Badge>{t.tag}</Badge>}

@@ -13,7 +13,8 @@ ci-dessous sans attendre d'autre instruction.** (Skill équivalente : `/demo`.)
   le besoin est réellement incompréhensible.
 - **Ne jamais reconstruire le socle.** `src/kit/` est figé pendant une démonstration : on l'utilise, on ne le modifie pas
   (sauf bogue bloquant, correction minimale). Aucune nouvelle dépendance. Aucun audit, aucune refonte, aucune recherche web.
-- Ne lire que ce fichier et `src/App.tsx` (modèle complet). Le mémento ci-dessous suffit pour utiliser `src/kit/`.
+- Lire seulement ce fichier, `src/App.tsx` (modèle complet) et les quatre petits fichiers à modifier. Le mémento ci-dessous
+  suffit pour utiliser `src/kit/` ; en cas de doute sur une signature, un `grep` ciblé, pas une lecture complète.
 - Une démonstration = **une branche** créée depuis `main`, jamais fusionnée. Ne jamais pousser une démonstration sur `main`.
   Pas de pull request.
 - Identifiants universels : **gaby / gaby** (déjà gérés par `AuthGate`). Mention « démonstration » déjà affichée par le socle.
@@ -34,6 +35,7 @@ ci-dessous sans attendre d'autre instruction.** (Skill équivalente : `/demo`.)
 3. Modifier uniquement :
    - `demo.config.json` : `slug` (= branche), `name`, `tagline` (≤ 45 caractères), `description` (1 phrase professionnelle,
      ≤ 150 caractères), `color` (hexadécimal de l'accent), `public` (`true` seulement pour un site vitrine), `ogPath`.
+     `checkPaths` (facultatif) : sous-pages à contrôler et capturer aussi, ex. `["chantiers/ch1"]` → `.shots/m-chantiers-ch1.png`.
    - `src/theme.css` : `--h`, `--accent` (= `color`), polices, rayons, `data-side`.
    - `src/main.tsx` : importer la police de titre choisie.
    - `src/data.ts` : types + données fictives (10 à 25 lignes par collection principale, dates relatives avec `day(n)`).
@@ -100,6 +102,10 @@ localStorage, partagé entre pages) · `usePersistent('cle', valeur)` · réinit
 **Site vitrine** `SiteNav{links, cta, icon, onCta}` · `Hero{eyebrow, title, text, primary, secondary, visual, proof}` · `Art{variant}` (visuel
 abstrait, aucune image externe) · `Section{id, tone}` · `SectionTitle{eyebrow, title, text, center}` · `Features{items}` · `Stats` ·
 `Testimonials` · `Pricing{plans, onChoose}` · `Faq` · `QuoteBlock` · `CtaBand` · `SiteFooter{columns}` · `Reveal`.
+**Précisions** `Progress` et `Ring` : `value` de 0 à 100 (`Ring{size, color, children}`) · `Segmented.options = [{value, label}]` ·
+`useCollection().add()` renvoie l'objet créé, `.set(fn)` accepte une fonction · `FormModal` renvoie `{...initial, ...champs}` (les clés
+hors schéma, comme l'identifiant d'un parent, sont conservées) et convertit les champs `number` en nombres · `Task = {id, title, done, due?, tag?, who?}` ·
+`Doc = {id, name, kind: pdf|image|sheet|doc, size, date, tag?}` · chaque entrée de menu porte `data-nav="<id>"` (pratique pour les tests).
 **Classes utiles** couleurs `bg-surface bg-bg text-ink text-muted text-faint border-line bg-accent text-accent bg-accent-soft` (+ `ok`, `warn`,
 `danger`, `info` et leurs `-soft`) · `rounded-card`, `rounded-ctl`, `shadow-card`, `font-display`, `tnum` (chiffres alignés), `stagger`, `animate-in`.
 
@@ -112,6 +118,9 @@ abstrait, aucune image externe) · `Section{id, tone}` · `SectionTitle{eyebrow,
   Dans `App` : `const { page } = useRoute(''); return page === 'admin' || page.startsWith('admin') ? <Admin /> : <Site />`
   (préfixer les pages d'administration par `admin`, ex. `admin`, `admin-demandes`). Le formulaire de contact enregistre
   dans une collection lue par l'administration. Textes soignés, concrets, sans jargon ni superlatifs creux.
+- **Fiche détaillée en pleine page** (objet central riche : chantier, dossier, bien…) : sous-route `#/chantiers/<id>` lue avec
+  `param` ; en tête un bouton retour (`Button variant="ghost" icon={ArrowLeft} onClick={() => go('chantiers')}`), puis `Segmented`
+  pour les onglets. Pour une fiche simple, préférer le `Drawer` du modèle. Ajouter la sous-route à `checkPaths`.
 - **Fonctionnalité centrale sur mesure** (devis, simulateur, suivi d'avancement, tournée, réservation…) : composer avec `Card`,
   `Calculator`, `Kanban`, `Ring`, `Progress`, `Timeline` ; l'écrire directement dans `App.tsx` (ou un fichier `src/pages/…` si long).
 
