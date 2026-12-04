@@ -12,7 +12,7 @@ export function Kpi({ label, value, delta, deltaLabel, icon: Icon, spark, invert
   return (
     <Card onClick={onClick} className="relative overflow-hidden">
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[13px] font-medium text-muted">{label}</span>
+        <span className="line-clamp-2 text-[13px] leading-tight font-medium text-muted">{label}</span>
         {Icon && <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent sm:flex"><Icon size={16} /></span>}
       </div>
       <div className="tnum mt-2 truncate font-display text-[24px] sm:text-[28px] leading-none font-semibold tracking-tight">{value}</div>

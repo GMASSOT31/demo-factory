@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "prep": "npm run build && node scripts/og.mjs && node scripts/check.mjs",
     "og": "node scripts/og.mjs",
     "check": "node scripts/check.mjs",
     "ship": "node scripts/ship.mjs",

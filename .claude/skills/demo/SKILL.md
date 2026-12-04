@@ -12,7 +12,7 @@ Suis **exactement** la section « Procédure » de `CLAUDE.md` (déjà chargé),
 1. `npm ci` si `node_modules` est absent ; `git fetch origin main && git switch -c <branche> origin/main`.
 2. Décide : fonctionnalité centrale, pages, nom, identité visuelle (section « Identité visuelle »).
 3. Édite `demo.config.json`, `src/theme.css`, `src/main.tsx` (police), `src/data.ts`, `src/App.tsx`. Ne touche pas à `src/kit/`.
-4. `npm run build && npm run og && npm run check` jusqu'à ce que tout passe ; regarde une capture de la page centrale.
+4. `npm run prep` jusqu'à ce que tout passe ; regarde une capture de la page centrale.
 5. `npm run ship -- "Démonstration <Nom>"`.
 6. Réponds seulement : nom et accroche, lien, identifiants gaby / gaby, trois choses à montrer.
 

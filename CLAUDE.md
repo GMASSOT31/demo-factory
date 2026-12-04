@@ -40,8 +40,8 @@ ci-dessous sans attendre d'autre instruction.** (Skill équivalente : `/demo`.)
    - `src/main.tsx` : importer la police de titre choisie.
    - `src/data.ts` : types + données fictives (10 à 25 lignes par collection principale, dates relatives avec `day(n)`).
    - `src/App.tsx` : pages. Partir du modèle, **supprimer** les pages inutiles, adapter les autres, écrire la page centrale.
-4. `npm run build && npm run og && npm run check` — corriger jusqu'à « Tous les contrôles passent ».
-   Regarder **une** capture pour juger le rendu : `npm run check -- --shots` puis lire `.shots/m-<page>.png` (la page centrale).
+4. `npm run prep` (construction + image de partage + contrôles, toujours les trois ensemble) — corriger jusqu'à « Tous les contrôles passent ».
+   Regarder **une** capture pour juger le rendu : `npm run build && npm run check -- --shots` puis lire `.shots/m-<page>.png` (la page centrale).
    Tester à la main (Playwright) uniquement la fonctionnalité centrale si elle sort du socle.
 5. `npm run ship -- "Démonstration <Nom>"` : commit, push, attente du déploiement Cloudflare, vérification en ligne.
 6. Répondre **uniquement** :
@@ -106,6 +106,11 @@ abstrait, aucune image externe) · `Section{id, tone}` · `SectionTitle{eyebrow,
 `useCollection().add()` renvoie l'objet créé, `.set(fn)` accepte une fonction · `FormModal` renvoie `{...initial, ...champs}` (les clés
 hors schéma, comme l'identifiant d'un parent, sont conservées) et convertit les champs `number` en nombres · `Task = {id, title, done, due?, tag?, who?}` ·
 `Doc = {id, name, kind: pdf|image|sheet|doc, size, date, tag?}` · chaque entrée de menu porte `data-nav="<id>"` (pratique pour les tests).
+`FormModal` : un `select` non `required` reçoit déjà l'option vide « — » ; chaque champ porte `name=<nom>` ; `FieldDef` accepte aussi `placeholder`, `hint`.
+Couleurs dans `Donut`, `BarChart`, `BarList` : `data: [{label, value, color: 'var(--ok)'}]` avec `var(--accent|--ok|--warn|--danger|--info|--faint)` —
+les fixer dès qu'une catégorie a un sens (gagné = ok, en retard = danger). Kanban : 5 colonnes au plus, libellés d'un ou deux mots.
+Tests Playwright : connexion `input[name="login"]` / `input[name="password"]` ; préfixer les sélecteurs par `main ` (le menu et la liste mobile sont aussi dans le DOM).
+localStorage est préfixé par `slug` : deux démonstrations ne se mélangent jamais.
 **Classes utiles** couleurs `bg-surface bg-bg text-ink text-muted text-faint border-line bg-accent text-accent bg-accent-soft` (+ `ok`, `warn`,
 `danger`, `info` et leurs `-soft`) · `rounded-card`, `rounded-ctl`, `shadow-card`, `font-display`, `tnum` (chiffres alignés), `stagger`, `animate-in`.
 

@@ -58,7 +58,7 @@ export function Kanban<T extends { id: string }>({ columns, items, columnOf, onM
         const active = dragId != null && over === c.id
         return (
           <section key={c.id} data-kcol={c.id}
-            className={cx('flex w-[80vw] max-w-[310px] shrink-0 snap-start flex-col rounded-card border p-2.5 transition-colors lg:w-auto lg:max-w-none lg:min-w-[220px] lg:flex-1', active ? 'border-accent/50 bg-accent-soft' : 'border-transparent bg-ink/[0.035]')}>
+            className={cx('flex w-[80vw] max-w-[310px] shrink-0 snap-start flex-col rounded-card border p-2.5 transition-colors lg:w-auto lg:max-w-none lg:min-w-[172px] lg:flex-1', active ? 'border-accent/50 bg-accent-soft' : 'border-transparent bg-ink/[0.035]')}>
             <header className="flex items-center gap-2 px-1.5 pt-1 pb-2.5 text-[13px]">
               <span className={cx('h-2 w-2 rounded-full', toneDot[c.tone ?? 'neutral'])} />
               <span className="truncate font-semibold">{c.label}</span>
