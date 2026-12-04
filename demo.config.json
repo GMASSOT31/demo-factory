@@ -1,0 +1,9 @@
+{
+  "slug": "atelier",
+  "name": "Atelier",
+  "tagline": "Le socle des démonstrations",
+  "description": "Bibliothèque de composants métier prête à l'emploi : pilotage, clients, planning, stock et documents.",
+  "color": "#4338ca",
+  "public": false,
+  "ogPath": "#/"
+}
