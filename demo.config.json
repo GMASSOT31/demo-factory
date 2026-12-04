@@ -1,9 +1,9 @@
 {
-  "slug": "atelier",
-  "name": "Atelier",
-  "tagline": "Le socle des démonstrations",
-  "description": "Bibliothèque de composants métier prête à l'emploi : pilotage, clients, planning, stock et documents.",
-  "color": "#4338ca",
+  "slug": "chantier-clair",
+  "name": "Chantier Clair",
+  "tagline": "Tous vos chantiers dans la poche",
+  "description": "Suivi de chantiers pour plombier-chauffagiste : avancement, tâches, matériel commandé, paiements reçus et reste dû.",
+  "color": "#b4530a",
   "public": false,
   "ogPath": "#/"
 }
