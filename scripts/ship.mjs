@@ -44,7 +44,11 @@ for (let i = 0; i < 12 && !verified; i++) {
       if (code === '200' && img.startsWith(url)) { verified = true; console.log(`✓ En ligne : titre, métadonnées et image de partage vérifiés`) }
       else console.log(`… image de partage ${img} → ${code}`)
     }
-  } catch (e) { if (i === 0) console.log('… ' + String(e.stderr || e.message).trim().split('\n').pop().slice(0, 140)) }
+  } catch (e) {
+    const msg = String(e.stderr || e.message).trim().split('\n').pop().slice(0, 140)
+    if (i === 0) console.log('… ' + msg)
+    if (/tunnel failed|403/.test(msg)) break // adresse non autorisée par le réseau de la session : inutile d'insister
+  }
   if (!verified) await sleep(5000)
 }
 if (!verified) console.log(apiOk && dep ? '! Déploiement réussi côté Cloudflare, mais l’adresse n’a pas pu être ouverte depuis cette session (réseau).' : '! Vérification en ligne impossible depuis cette session.')
