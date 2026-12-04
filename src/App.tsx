@@ -1,21 +1,40 @@
-// Application modèle : chaque page montre un composant du socle dans un cas réel.
-// Pour une nouvelle démonstration : ne garder que les pages utiles, renommer, adapter les données.
+// Pierre & Clefs — suivi commercial d'une agence immobilière : mandats, acquéreurs, ventes et relances.
 import { useState } from 'react'
-import { Boxes, Calculator as CalcIcon, CalendarDays, CircleCheck, Euro, FileText, Kanban as KanbanIcon, LayoutDashboard, Mail, MapPin, Pencil, Phone, Plus, Sparkles, TrendingUp, Users } from 'lucide-react'
+import { BellRing, CalendarDays, Check, Clock, Euro, Handshake, Home, KeyRound, LayoutDashboard, Mail, MapPin, Pencil, Phone, Plus, Ruler, Search, Trash2, User, Users } from 'lucide-react'
 import {
-  AppShell, AreaChart, AuthGate, Avatar, Badge, Button, Calculator, Calendar, Card, CardTitle, confirm, CsvImport, DataTable, dateFr, DetailRow, DocumentList, Donut, Drawer,
-  FormModal, go, IconButton, Kanban, Kpi, KpiGrid, money, PageHeader, PrintButton, relativeDay, Stepper, StockBadge, TaskList, Timeline, toast, useCollection, useRoute,
+  AppShell, AuthGate, Avatar, Badge, BarList, Button, Calendar, Card, CardTitle, confirm, cx, DataTable, dateFr, day, DetailRow, Donut, Drawer, EmptyState, EventRow,
+  FormModal, go, IconButton, Input, Kanban, Kpi, KpiGrid, Menu, money, PageHeader, relativeDay, Segmented, Select, Timeline, toast, Toggle, uid, useCollection, usePersistent, useRoute,
   type Column, type FieldDef, type NavItem, type Tone,
 } from './kit'
 import * as seed from './data'
-import type { Client, Deal, Product } from './data'
+import type { Acquereur, Mandat } from './data'
 
-const ICON = Sparkles
-const statusTone: Record<Client['status'], Tone> = { Actif: 'ok', Prospect: 'info', Inactif: 'neutral' }
+const ICON = KeyRound
+const { STAGES, NEGOS } = seed
+const stageOf = (id: string) => STAGES.find((s) => s.id === id) ?? STAGES[0]
+const prenom = (n: string) => n.split(' ')[0]
+const statutTone: Record<Mandat['statut'], Tone> = { Actif: 'info', 'Sous offre': 'warn', 'Sous compromis': 'accent', Vendu: 'ok' }
+const stageColor: Record<string, string> = { contact: 'var(--faint)', visite: 'var(--info)', offre: 'var(--warn)', compromis: 'var(--accent)', acte: 'var(--ok)' }
+const plural = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
+
+const useMandats = () => useCollection<Mandat>('mandats', seed.mandats)
+const useAcquereurs = () => useCollection<Acquereur>('acquereurs', seed.acquereurs)
+
+/** Une relance est « due » si elle est prévue aujourd'hui ou avant, et que la vente n'est pas actée. */
+const due = (a: Acquereur) => a.stage !== 'acte' && !!a.relance && a.relance <= day()
+const late = (a: Acquereur) => a.stage !== 'acte' && !!a.relance && a.relance < day()
+function RelanceBadge({ a }: { a: Acquereur }) {
+  if (a.stage === 'acte') return <Badge tone="ok">Vente conclue</Badge>
+  if (!a.relance) return <Badge>Aucune relance</Badge>
+  const d = Math.round((new Date(day()).getTime() - new Date(a.relance).getTime()) / 86400000)
+  if (d > 0) return <Badge tone="danger" dot>Retard {d} j</Badge>
+  if (d === 0) return <Badge tone="warn" dot>Aujourd’hui</Badge>
+  return <Badge>{relativeDay(a.relance)}</Badge>
+}
 
 export default function App() {
   return (
-    <AuthGate icon={ICON} points={['Pilotage en temps réel', 'Clients, planning et stock au même endroit', 'Pensé pour le téléphone']}>
+    <AuthGate icon={ICON} points={['Chaque acquéreur a un négociateur et une date de relance', 'Mandats, visites et ventes au même endroit', 'Pensé pour le téléphone, entre deux visites']}>
       <Main />
     </AuthGate>
   )
@@ -23,260 +42,381 @@ export default function App() {
 
 function Main() {
   const { page, param } = useRoute('accueil')
-  const tasks = useCollection('tasks', seed.tasks)
+  const acq = useAcquereurs()
   const nav: NavItem[] = [
     { id: 'accueil', label: 'Accueil', icon: LayoutDashboard },
-    { id: 'pipeline', label: 'Pipeline', icon: KanbanIcon },
-    { id: 'clients', label: 'Clients', icon: Users },
-    { id: 'planning', label: 'Planning', icon: CalendarDays },
-    { id: 'taches', label: 'Tâches', icon: CircleCheck, badge: tasks.items.filter((t) => !t.done).length },
-    { id: 'stock', label: 'Stock', icon: Boxes },
-    { id: 'documents', label: 'Documents', icon: FileText },
-    { id: 'calcul', label: 'Simulateur', icon: CalcIcon },
+    { id: 'ventes', label: 'Ventes', icon: Handshake, badge: acq.items.filter(due).length || undefined },
+    { id: 'acquereurs', label: 'Acquéreurs', icon: Users },
+    { id: 'mandats', label: 'Mandats', icon: Home },
+    { id: 'visites', label: 'Agenda', icon: CalendarDays },
   ]
   return (
     <AppShell nav={nav} current={page} icon={ICON}>
       {page === 'accueil' && <Dashboard />}
-      {page === 'pipeline' && <Pipeline />}
-      {page === 'clients' && <Clients openId={param} />}
-      {page === 'planning' && <Planning />}
-      {page === 'taches' && <Tasks />}
-      {page === 'stock' && <Stock />}
-      {page === 'documents' && <Documents />}
-      {page === 'calcul' && <Simulator />}
+      {page === 'ventes' && <Ventes openId={param} />}
+      {page === 'acquereurs' && <Acquereurs openId={param} />}
+      {page === 'mandats' && <Mandats openId={param} />}
+      {page === 'visites' && <Agenda />}
     </AppShell>
+  )
+}
+
+/* ---------- Relances : actions partagées ---------- */
+function useRelances() {
+  const acq = useAcquereurs()
+  const log = (a: Acquereur, texte: string) => [{ id: uid(), date: day(), texte }, ...a.historique]
+  return {
+    done(a: Acquereur) {
+      acq.update(a.id, { relance: day(3), relanceMotif: 'Reprendre contact', historique: log(a, `Relance effectuée : ${a.relanceMotif || 'prise de contact'}`) })
+      toast('Relance notée, prochaine dans 3 jours', 'ok')
+    },
+    postpone(a: Acquereur, n: number) {
+      acq.update(a.id, { relance: day(n) })
+      toast(`Relance reportée : ${relativeDay(day(n)).toLowerCase()}`)
+    },
+    move(a: Acquereur, stage: string) {
+      if (a.stage === stage) return
+      acq.update(a.id, { stage, historique: log(a, `Étape : ${stageOf(stage).label}`), ...(stage === 'acte' ? { relance: undefined, relanceMotif: undefined } : !a.relance ? { relance: day(2), relanceMotif: 'Faire le point' } : {}) })
+      toast(`${a.name} → « ${stageOf(stage).label} »`)
+    },
+    note(a: Acquereur, texte: string) { acq.update(a.id, { historique: log(a, texte) }) },
+  }
+}
+
+function RelanceRow({ a, onDone }: { a: Acquereur; onDone: () => void }) {
+  return (
+    <div className="flex items-center gap-3 py-3">
+      <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => go(`ventes/${a.id}`)}>
+        <Avatar name={a.nego} size={34} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{a.name}</span>
+          <span className="block truncate text-[13px] text-muted">{a.relanceMotif || 'Reprendre contact'}</span>
+          <span className="mt-1 flex flex-wrap items-center gap-1.5"><RelanceBadge a={a} /><span className="text-xs text-faint">{prenom(a.nego)} · {stageOf(a.stage).label}</span></span>
+        </span>
+      </button>
+      <IconButton icon={Check} label="Relance faite" onClick={onDone} />
+    </div>
   )
 }
 
 /* ---------- Tableau de bord ---------- */
 function Dashboard() {
-  const deals = useCollection('deals', seed.deals)
-  const clients = useCollection('clients', seed.clients)
-  const tasks = useCollection('tasks', seed.tasks)
-  const events = useCollection('events', seed.events)
-  const open = deals.items.filter((d) => d.stage !== 'gagne')
-  const won = deals.items.filter((d) => d.stage === 'gagne')
+  const acq = useAcquereurs(), mandats = useMandats(), visites = useCollection('visites', seed.visites), rel = useRelances()
+  const [who, setWho] = useState('tous')
+  const aRelancer = acq.items.filter(due).sort((a, b) => a.relance!.localeCompare(b.relance!))
+  const shown = aRelancer.filter((a) => who === 'tous' || a.nego === who)
+  const enCours = acq.items.filter((a) => a.stage === 'offre' || a.stage === 'compromis')
+  const honoraires = enCours.reduce((s, a) => { const m = mandats.get(a.mandatId); return s + (m ? (m.prix * m.honoraires) / 100 : 0) }, 0)
+  const actifs = mandats.items.filter((m) => m.statut !== 'Vendu')
+  const today = visites.items.filter((e) => e.date === day()).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
+  const echeances = actifs.filter((m) => m.fin <= day(21)).sort((a, b) => a.fin.localeCompare(b.fin))
   return (
     <>
-      <PageHeader title="Bonjour Gaby" sub={`${dateFr(seed.events[0].date, 'long')} · ${events.items.filter((e) => e.date === seed.events[0].date).length} rendez-vous aujourd’hui`} actions={<PrintButton />} />
+      <PageHeader title="Bonjour Gaby" sub={`${dateFr(day(), 'long')} · ${plural(aRelancer.length, 'relance')} à faire · ${today.length} rendez-vous`}
+        actions={<Button variant="primary" icon={Plus} onClick={() => go('ventes/nouveau')}>Acquéreur</Button>} />
       <KpiGrid>
-        <Kpi label="Chiffre d’affaires" value={money(seed.revenue.at(-1)!)} delta={16.7} deltaLabel="vs mois dernier" icon={Euro} spark={seed.revenue} />
-        <Kpi label="Affaires en cours" value={money(open.reduce((s, d) => s + d.amount, 0))} deltaLabel={`${open.length} affaires`} icon={TrendingUp} onClick={() => go('pipeline')} />
-        <Kpi label="Clients actifs" value={clients.items.filter((c) => c.status === 'Actif').length} delta={8} deltaLabel="ce trimestre" icon={Users} onClick={() => go('clients')} />
-        <Kpi label="Signé ce mois" value={money(won.reduce((s, d) => s + d.amount, 0))} deltaLabel={`${won.length} affaire${won.length > 1 ? 's' : ''}`} icon={CircleCheck} />
+        <Kpi label="Relances à faire" value={aRelancer.length} deltaLabel={`dont ${acq.items.filter(late).length} en retard`} icon={BellRing} onClick={() => go('ventes')} />
+        <Kpi label="Mandats en portefeuille" value={actifs.length} deltaLabel={`${actifs.filter((m) => m.exclusivite === 'Exclusif').length} exclusifs`} icon={Home} onClick={() => go('mandats')} />
+        <Kpi label="Ventes engagées" value={enCours.length} deltaLabel="offres et compromis" icon={Handshake} onClick={() => go('ventes')} />
+        <Kpi label="Honoraires à venir" value={money(honoraires)} delta={12} deltaLabel="ce mois" icon={Euro} spark={[21, 26, 24, 31, 29, 38, 35, 44]} />
       </KpiGrid>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <Card>
-          <CardTitle sub="12 derniers mois, comparé à l’an passé">Chiffre d’affaires</CardTitle>
-          <AreaChart labels={seed.months} series={[{ name: 'Cette année', data: seed.revenue }, { name: 'An passé', data: seed.revenuePrev }]} format={(n) => money(n)} />
+          <CardTitle sub="Qui doit rappeler qui, du plus en retard au plus récent">À relancer</CardTitle>
+          <Segmented value={who} onChange={setWho} options={[{ value: 'tous', label: `Toute l’agence · ${aRelancer.length}` }, ...NEGOS.map((n) => ({ value: n, label: `${prenom(n)} · ${aRelancer.filter((a) => a.nego === n).length}` }))]} />
+          <div className="mt-1 divide-y divide-line/70">
+            {shown.map((a) => <RelanceRow key={a.id} a={a} onDone={() => rel.done(a)} />)}
+          </div>
+          {!shown.length && <EmptyState icon={Check} title="Tout est à jour" text="Aucune relance en attente pour cette sélection." />}
         </Card>
-        <Card>
-          <CardTitle sub="Par étape">Répartition du pipeline</CardTitle>
-          <Donut centerLabel="affaires" data={seed.STAGES.map((s) => ({ label: s.label, value: deals.items.filter((d) => d.stage === s.id).length }))} />
-        </Card>
+        <div className="space-y-4">
+          <Card>
+            <CardTitle action={<Button size="sm" variant="ghost" onClick={() => go('visites')}>Agenda</Button>}>Aujourd’hui</CardTitle>
+            <div className="space-y-2">{today.map((e) => <EventRow key={e.id} event={e} onClick={() => go('visites')} />)}</div>
+            {!today.length && <p className="text-sm text-muted">Aucun rendez-vous aujourd’hui.</p>}
+          </Card>
+          <Card>
+            <CardTitle sub="Acquéreurs par étape">Où en sont les ventes</CardTitle>
+            <Donut centerLabel="acquéreurs" data={STAGES.map((s) => ({ label: s.label, value: acq.items.filter((a) => a.stage === s.id).length, color: stageColor[s.id] }))} />
+          </Card>
+        </div>
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardTitle action={<Button size="sm" variant="ghost" onClick={() => go('taches')}>Tout voir</Button>}>À faire</CardTitle>
-          <TaskList tasks={tasks.items.filter((t) => !t.done).slice(0, 4)} onToggle={(id) => { tasks.update(id, { done: true }); toast('Tâche terminée') }} />
+          <CardTitle sub="Acquéreurs suivis par négociateur">Portefeuille de l’équipe</CardTitle>
+          <BarList data={NEGOS.map((n) => ({ label: n, value: acq.items.filter((a) => a.nego === n && a.stage !== 'acte').length }))} />
         </Card>
         <Card>
-          <CardTitle>Activité récente</CardTitle>
-          <Timeline items={[
-            { id: '1', title: <>Affaire <b>Contrat annuel</b> gagnée</>, sub: 'Roussel Design', date: seed.deals[1].due, icon: CircleCheck, tone: 'ok' },
-            { id: '2', title: <>Nouveau prospect <b>Sarah Benali</b></>, sub: 'Cabinet Benali', date: seed.clients[4].since, icon: Users },
-            { id: '3', title: <>Stock bas : <b>Carnet relié</b></>, sub: '6 unités restantes', date: seed.docs[2].date, icon: Boxes, tone: 'warn' },
-          ]} />
+          <CardTitle sub="Fin de mandat dans les 3 semaines">Mandats à renouveler</CardTitle>
+          <div className="divide-y divide-line/70">
+            {echeances.map((m) => (
+              <button key={m.id} className="flex w-full items-center justify-between gap-3 py-2.5 text-left" onClick={() => go(`mandats/${m.id}`)}>
+                <span className="min-w-0"><span className="block truncate text-sm font-medium">{m.titre}</span><span className="block truncate text-[13px] text-muted">{m.ref} · {m.vendeur} · {prenom(m.nego)}</span></span>
+                <Badge tone={m.fin < day() ? 'danger' : 'warn'}>{relativeDay(m.fin)}</Badge>
+              </button>
+            ))}
+          </div>
+          {!echeances.length && <p className="text-sm text-muted">Aucun mandat n’arrive à échéance.</p>}
         </Card>
       </div>
     </>
   )
 }
 
-/* ---------- Pipeline ---------- */
-const dealFields: FieldDef[] = [
-  { name: 'title', label: 'Intitulé', required: true },
-  { name: 'client', label: 'Client', required: true },
-  { name: 'amount', label: 'Montant', type: 'number', suffix: '€', half: true },
-  { name: 'due', label: 'Échéance', type: 'date', half: true },
-  { name: 'stage', label: 'Étape', type: 'select', required: true, options: seed.STAGES.map((s) => ({ value: s.id, label: s.label })) },
-]
-function Pipeline() {
-  const deals = useCollection('deals', seed.deals)
-  const [edit, setEdit] = useState<Partial<Deal> | null>(null)
+/* ---------- Acquéreur : formulaire et fiche ---------- */
+function AcquereurForm({ edit, onClose }: { edit: Partial<Acquereur>; onClose: () => void }) {
+  const acq = useAcquereurs(), mandats = useMandats()
+  const fields: FieldDef[] = [
+    { name: 'name', label: 'Nom de l’acquéreur', required: true },
+    { name: 'phone', label: 'Téléphone', type: 'tel', half: true },
+    { name: 'email', label: 'E-mail', type: 'email', half: true },
+    { name: 'budget', label: 'Budget', type: 'number', suffix: '€', half: true },
+    { name: 'source', label: 'Origine', type: 'select', options: seed.SOURCES, required: true, half: true },
+    { name: 'mandatId', label: 'Bien visé', type: 'select', options: mandats.items.filter((m) => m.statut !== 'Vendu' || m.id === edit.mandatId).map((m) => ({ value: m.id, label: `${m.ref} · ${m.titre}` })) },
+    { name: 'stage', label: 'Étape', type: 'select', required: true, half: true, options: STAGES.map((s) => ({ value: s.id, label: s.label })) },
+    { name: 'nego', label: 'Négociateur', type: 'select', required: true, half: true, options: NEGOS },
+    { name: 'relance', label: 'Prochaine relance', type: 'date', half: true },
+    { name: 'relanceMotif', label: 'Objet de la relance', half: true },
+    { name: 'recherche', label: 'Recherche', type: 'textarea' },
+  ]
+  return (
+    <FormModal title={edit.id ? 'Modifier l’acquéreur' : 'Nouvel acquéreur'} fields={fields} initial={edit} onClose={onClose}
+      onSubmit={(v) => {
+        const clean = { ...v, budget: Number(v.budget) || 0, mandatId: v.mandatId || undefined, relance: v.relance || undefined }
+        if (edit.id) acq.update(edit.id, clean)
+        else acq.add({ phone: '', email: '', historique: [{ id: uid(), date: day(), texte: 'Fiche créée' }], ...clean } as Acquereur)
+        toast(edit.id ? 'Acquéreur mis à jour' : 'Acquéreur ajouté au suivi', 'ok')
+      }} />
+  )
+}
+const newAcquereur = (): Partial<Acquereur> => ({ stage: 'contact', nego: NEGOS[0], source: seed.SOURCES[0], relance: day(2), relanceMotif: 'Premier rappel' })
+
+function AcquereurFiche({ id, onClose }: { id: string; onClose: () => void }) {
+  const acq = useAcquereurs(), mandats = useMandats(), rel = useRelances()
+  const [edit, setEdit] = useState(false)
+  const [note, setNote] = useState('')
+  const a = acq.get(id)
+  if (!a) return null
+  const m = mandats.get(a.mandatId)
+  const st = stageOf(a.stage)
+  const addNote = () => { if (note.trim()) { rel.note(a, note.trim()); setNote(''); toast('Note ajoutée') } }
+  const supprimer = async () => {
+    if (await confirm({ title: 'Retirer cet acquéreur du suivi ?', text: 'Sa fiche et son historique seront supprimés.', danger: true, confirm: 'Supprimer' })) { onClose(); acq.remove(a.id); toast('Acquéreur supprimé') }
+  }
   return (
     <>
-      <PageHeader title="Pipeline" sub="Glissez une affaire pour changer son étape" actions={<Button variant="primary" icon={Plus} onClick={() => setEdit({ stage: 'nouveau' })}>Nouvelle affaire</Button>} />
-      <Kanban columns={seed.STAGES} items={deals.items} columnOf={(d) => d.stage}
-        onMove={(id, stage) => { deals.update(id, { stage }); toast(`Déplacée vers « ${seed.STAGES.find((s) => s.id === stage)!.label} »`) }}
-        columnInfo={(list) => money(list.reduce((s, d) => s + d.amount, 0))}
-        onCardClick={setEdit}
-        renderCard={(d) => (
-          <>
-            <p className="text-sm font-medium">{d.title}</p>
-            <p className="mt-0.5 text-[13px] text-muted">{d.client}</p>
-            <div className="mt-3 flex items-center justify-between text-[13px]"><span className="tnum font-semibold">{money(d.amount)}</span><span className="text-muted">{relativeDay(d.due)}</span></div>
-          </>
-        )} />
-      {edit && (
-        <FormModal title={edit.id ? 'Modifier l’affaire' : 'Nouvelle affaire'} fields={dealFields} initial={edit} onClose={() => setEdit(null)}
-          onSubmit={(v) => { edit.id ? deals.update(edit.id, v) : deals.add(v as Deal); toast(edit.id ? 'Affaire mise à jour' : 'Affaire créée') }}
-          onDelete={edit.id ? () => { deals.remove(edit.id!); setEdit(null); toast('Affaire supprimée') } : undefined} />
-      )}
+      <Drawer title={a.name} sub={`Suivi par ${a.nego}`} onClose={onClose}
+        actions={<><IconButton icon={Pencil} label="Modifier" onClick={() => setEdit(true)} /><IconButton icon={Trash2} label="Supprimer" onClick={supprimer} /></>}>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div><p className="text-xs text-muted">Budget</p><p className="tnum font-display text-2xl font-semibold">{money(a.budget)}</p></div>
+          <Badge tone={st.tone} dot>{st.label}</Badge>
+        </div>
+        {a.stage !== 'acte' && (
+          <div className={cx('mb-4 rounded-card border p-4', late(a) ? 'border-danger/25 bg-danger-soft' : due(a) ? 'border-warn/25 bg-warn-soft' : 'border-line bg-ink/[0.03]')}>
+            <div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm font-semibold"><BellRing size={15} /> Prochaine relance</p><RelanceBadge a={a} /></div>
+            <p className="mt-1.5 text-sm">{a.relance ? <>{dateFr(a.relance, 'long')} — {a.relanceMotif || 'Reprendre contact'}</> : 'Aucune relance programmée.'}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" variant="primary" icon={Check} onClick={() => rel.done(a)}>Relance faite</Button>
+              <Menu align="left" trigger={<Button size="sm" icon={Clock}>Reporter</Button>} items={[
+                { label: 'À demain', onClick: () => rel.postpone(a, 1) },
+                { label: 'Dans 3 jours', onClick: () => rel.postpone(a, 3) },
+                { label: 'Dans une semaine', onClick: () => rel.postpone(a, 7) },
+              ]} />
+            </div>
+          </div>
+        )}
+        <label className="mb-1.5 block text-[13px] font-medium text-muted">Étape de la vente</label>
+        <Select className="mb-3" value={a.stage} onChange={(e) => rel.move(a, e.target.value)}>
+          {STAGES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+        </Select>
+        <DetailRow label="Téléphone" icon={Phone}>{a.phone || '—'}</DetailRow>
+        <DetailRow label="E-mail" icon={Mail}>{a.email || '—'}</DetailRow>
+        <DetailRow label="Bien visé" icon={Home}>{m ? <button className="text-left text-accent underline-offset-2 hover:underline" onClick={() => go(`mandats/${m.id}`)}>{m.titre} · {money(m.prix)}</button> : 'Aucun pour l’instant'}</DetailRow>
+        <DetailRow label="Recherche" icon={Search}>{a.recherche || '—'}</DetailRow>
+        <DetailRow label="Origine" icon={User}>{a.source || '—'}</DetailRow>
+        <h4 className="mt-5 mb-3 text-sm font-semibold">Historique</h4>
+        <div className="mb-4 flex gap-2">
+          <Input placeholder="Ajouter une note (appel, visite…)" value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addNote()} />
+          <Button variant="soft" onClick={addNote} disabled={!note.trim()}>Ajouter</Button>
+        </div>
+        <Timeline items={a.historique.map((h) => ({ id: h.id, title: h.texte, date: h.date }))} />
+      </Drawer>
+      {edit && <AcquereurForm edit={a} onClose={() => setEdit(false)} />}
     </>
   )
 }
 
-/* ---------- Clients ---------- */
-const clientFields: FieldDef[] = [
-  { name: 'name', label: 'Nom', required: true, half: true },
-  { name: 'company', label: 'Société', half: true },
-  { name: 'email', label: 'E-mail', type: 'email' },
-  { name: 'phone', label: 'Téléphone', type: 'tel', half: true },
-  { name: 'city', label: 'Ville', half: true },
-  { name: 'status', label: 'Statut', type: 'select', required: true, options: ['Actif', 'Prospect', 'Inactif'] },
-  { name: 'notes', label: 'Notes', type: 'textarea' },
-]
-function Clients({ openId }: { openId?: string }) {
-  const clients = useCollection('clients', seed.clients)
-  const [edit, setEdit] = useState<Partial<Client> | null>(null)
-  const current = clients.get(openId)
-  const columns: Column<Client>[] = [
-    { key: 'name', label: 'Client', value: (c) => c.name, mobile: 'title', render: (c) => <span className="flex items-center gap-3"><Avatar name={c.name} size={32} /><span className="font-medium">{c.name}</span></span> },
-    { key: 'company', label: 'Société', value: (c) => c.company, mobile: 'sub' },
-    { key: 'city', label: 'Ville', value: (c) => c.city, mobile: 'sub' },
-    { key: 'status', label: 'Statut', value: (c) => c.status, mobile: 'side', render: (c) => <Badge tone={statusTone[c.status]} dot>{c.status}</Badge> },
-    { key: 'revenue', label: 'Chiffre d’affaires', value: (c) => c.revenue, align: 'right', mobile: 'side', render: (c) => money(c.revenue) },
+/* ---------- Ventes : pipeline des acquéreurs ---------- */
+function Ventes({ openId }: { openId?: string }) {
+  const acq = useAcquereurs(), mandats = useMandats(), rel = useRelances()
+  const [who, setWho] = usePersistent('ventes-nego', 'tous')
+  const [onlyDue, setOnlyDue] = useState(false)
+  const list = acq.items.filter((a) => (who === 'tous' || a.nego === who) && (!onlyDue || due(a)))
+  const nbDue = acq.items.filter((a) => (who === 'tous' || a.nego === who) && due(a)).length
+  return (
+    <>
+      <PageHeader title="Ventes" sub={`${plural(list.length, 'acquéreur')} · ${plural(nbDue, 'relance')} à faire · glissez une carte pour changer d’étape`}
+        actions={<Button variant="primary" icon={Plus} onClick={() => go('ventes/nouveau')}>Acquéreur</Button>} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <Segmented value={who} onChange={setWho} options={[{ value: 'tous', label: 'Toute l’agence' }, ...NEGOS.map((n) => ({ value: n, label: prenom(n) }))]} />
+        <Toggle checked={onlyDue} onChange={setOnlyDue} label="À relancer uniquement" />
+      </div>
+      <Kanban columns={STAGES} items={list} columnOf={(a) => a.stage}
+        onMove={(id, stage) => { const a = acq.get(id); if (a) rel.move(a, stage) }}
+        columnInfo={(l) => `${(l.reduce((s, a) => s + (mandats.get(a.mandatId)?.prix ?? a.budget), 0) / 1e6).toFixed(2).replace('.', ',')} M€`}
+        onCardClick={(a) => go(`ventes/${a.id}`)}
+        renderCard={(a) => {
+          const m = mandats.get(a.mandatId)
+          return (
+            <>
+              <p className="text-sm font-medium">{a.name}</p>
+              <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{m ? `${m.titre} · ${m.ville}` : 'Recherche en cours'}</p>
+              <p className="tnum mt-2 text-[13px] font-semibold">{money(m?.prix ?? a.budget)}</p>
+              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+                <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted"><Avatar name={a.nego} size={22} /><span className="truncate">{prenom(a.nego)}</span></span>
+                <RelanceBadge a={a} />
+              </div>
+            </>
+          )
+        }} />
+      {openId === 'nouveau' && <AcquereurForm edit={{ ...newAcquereur(), nego: who === 'tous' ? NEGOS[0] : who }} onClose={() => go('ventes')} />}
+      {openId && openId !== 'nouveau' && <AcquereurFiche id={openId} onClose={() => go('ventes')} />}
+    </>
+  )
+}
+
+/* ---------- Acquéreurs : annuaire ---------- */
+function Acquereurs({ openId }: { openId?: string }) {
+  const acq = useAcquereurs(), mandats = useMandats()
+  const bien = (a: Acquereur) => mandats.get(a.mandatId)?.titre ?? 'Recherche en cours'
+  const columns: Column<Acquereur>[] = [
+    { key: 'name', label: 'Acquéreur', value: (a) => a.name, mobile: 'title', render: (a) => <span className="flex items-center gap-3"><Avatar name={a.name} size={32} /><span className="font-medium">{a.name}</span></span> },
+    { key: 'bien', label: 'Bien visé', value: bien, mobile: 'sub' },
+    { key: 'stage', label: 'Étape', value: (a) => stageOf(a.stage).label, mobile: 'side', render: (a) => <Badge tone={stageOf(a.stage).tone} dot>{stageOf(a.stage).label}</Badge> },
+    { key: 'budget', label: 'Budget', value: (a) => a.budget, align: 'right', mobile: 'hide', render: (a) => money(a.budget) },
+    { key: 'nego', label: 'Négociateur', value: (a) => a.nego, mobile: 'sub', render: (a) => prenom(a.nego) },
+    { key: 'relance', label: 'Relance', value: (a) => a.relance ?? '', mobile: 'side', render: (a) => <RelanceBadge a={a} /> },
+    { key: 'phone', label: 'Téléphone', value: (a) => a.phone, mobile: 'hide' },
   ]
   return (
     <>
-      <PageHeader title="Clients" sub={`${clients.items.length} fiches`} actions={<Button variant="primary" icon={Plus} onClick={() => setEdit({ status: 'Prospect' })}>Nouveau client</Button>} />
-      <DataTable rows={clients.items} columns={columns} exportName="clients.csv" searchPlaceholder="Rechercher un client…" onRowClick={(c) => go(`clients/${c.id}`)}
+      <PageHeader title="Acquéreurs" sub={`${plural(acq.items.length, 'fiche')} · ${acq.items.filter((a) => a.stage !== 'acte').length} en recherche active`}
+        actions={<Button variant="primary" icon={Plus} onClick={() => go('acquereurs/nouveau')}>Acquéreur</Button>} />
+      <DataTable rows={acq.items} columns={columns} exportName="acquereurs.csv" searchPlaceholder="Rechercher un acquéreur, un bien…" onRowClick={(a) => go(`acquereurs/${a.id}`)}
         filters={[
-          { key: 'status', label: 'Tous les statuts', options: ['Actif', 'Prospect', 'Inactif'].map((s) => ({ value: s, label: s })), match: (c, v) => c.status === v },
-          { key: 'city', label: 'Toutes les villes', options: [...new Set(clients.items.map((c) => c.city))].sort().map((s) => ({ value: s, label: s })), match: (c, v) => c.city === v },
-        ]}
-        toolbar={<CsvImport onRows={(rows) => {
-          rows.forEach((r) => clients.add({ name: r['Client'] || r['Nom'] || 'Sans nom', company: r['Société'] ?? '', email: r['E-mail'] ?? '', phone: r['Téléphone'] ?? '', city: r['Ville'] ?? '', status: 'Prospect', revenue: 0, since: seed.events[0].date }))
-          toast(`${rows.length} client${rows.length > 1 ? 's' : ''} importé${rows.length > 1 ? 's' : ''}`)
-        }} />} />
+          { key: 'stage', label: 'Toutes les étapes', options: STAGES.map((s) => ({ value: s.id, label: s.label })), match: (a, v) => a.stage === v },
+          { key: 'nego', label: 'Toute l’équipe', options: NEGOS.map((n) => ({ value: n, label: n })), match: (a, v) => a.nego === v },
+          { key: 'rel', label: 'Toutes les relances', options: [{ value: 'due', label: 'À relancer' }, { value: 'late', label: 'En retard' }], match: (a, v) => (v === 'late' ? late(a) : due(a)) },
+        ]} />
+      {openId === 'nouveau' && <AcquereurForm edit={newAcquereur()} onClose={() => go('acquereurs')} />}
+      {openId && openId !== 'nouveau' && <AcquereurFiche id={openId} onClose={() => go('acquereurs')} />}
+    </>
+  )
+}
+
+/* ---------- Mandats ---------- */
+const mandatFields: FieldDef[] = [
+  { name: 'titre', label: 'Désignation du bien', required: true },
+  { name: 'ref', label: 'N° de mandat', half: true },
+  { name: 'type', label: 'Type de bien', type: 'select', options: ['Maison', 'Appartement', 'Terrain', 'Local'], required: true, half: true },
+  { name: 'adresse', label: 'Adresse', half: true },
+  { name: 'ville', label: 'Ville', half: true, required: true },
+  { name: 'prix', label: 'Prix de présentation', type: 'number', suffix: '€', half: true, required: true },
+  { name: 'honoraires', label: 'Honoraires', type: 'number', suffix: '%', half: true },
+  { name: 'surface', label: 'Surface', type: 'number', suffix: 'm²', half: true },
+  { name: 'pieces', label: 'Pièces', type: 'number', half: true },
+  { name: 'vendeur', label: 'Vendeur', half: true },
+  { name: 'vendeurTel', label: 'Téléphone du vendeur', type: 'tel', half: true },
+  { name: 'exclusivite', label: 'Mandat', type: 'select', options: ['Exclusif', 'Simple'], required: true, half: true },
+  { name: 'statut', label: 'Statut', type: 'select', options: ['Actif', 'Sous offre', 'Sous compromis', 'Vendu'], required: true, half: true },
+  { name: 'nego', label: 'Négociateur', type: 'select', options: NEGOS, required: true, half: true },
+  { name: 'fin', label: 'Fin de mandat', type: 'date', half: true },
+]
+function Mandats({ openId }: { openId?: string }) {
+  const mandats = useMandats(), acq = useAcquereurs()
+  const [edit, setEdit] = useState<Partial<Mandat> | null>(null)
+  const current = mandats.get(openId)
+  const interesses = (m: Mandat) => acq.items.filter((a) => a.mandatId === m.id)
+  const columns: Column<Mandat>[] = [
+    { key: 'titre', label: 'Bien', value: (m) => m.titre, mobile: 'title', render: (m) => <span className="block"><span className="block font-medium">{m.titre}</span><span className="block text-xs text-muted">{m.ref} · {m.exclusivite}</span></span> },
+    { key: 'ville', label: 'Ville', value: (m) => m.ville, mobile: 'sub' },
+    { key: 'statut', label: 'Statut', value: (m) => m.statut, mobile: 'side', render: (m) => <Badge tone={statutTone[m.statut]} dot>{m.statut}</Badge> },
+    { key: 'prix', label: 'Prix', value: (m) => m.prix, align: 'right', mobile: 'side', render: (m) => money(m.prix) },
+    { key: 'acq', label: 'Acquéreurs', value: (m) => interesses(m).length, align: 'right', mobile: 'hide' },
+    { key: 'nego', label: 'Négociateur', value: (m) => m.nego, mobile: 'sub', render: (m) => prenom(m.nego) },
+    { key: 'fin', label: 'Fin de mandat', value: (m) => m.fin, mobile: 'hide', render: (m) => (m.statut === 'Vendu' ? '—' : <span className={cx(m.fin < day() && 'font-medium text-danger')}>{dateFr(m.fin)}</span>) },
+  ]
+  const portefeuille = mandats.items.filter((m) => m.statut !== 'Vendu')
+  return (
+    <>
+      <PageHeader title="Mandats" sub={`${plural(portefeuille.length, 'mandat')} en portefeuille · ${money(portefeuille.reduce((s, m) => s + m.prix, 0))} de biens à vendre`}
+        actions={<Button variant="primary" icon={Plus} onClick={() => setEdit({ type: 'Maison', exclusivite: 'Simple', statut: 'Actif', nego: NEGOS[0], honoraires: 5, debut: day(), fin: day(90), ref: `PC-${2450 + mandats.items.length}` })}>Mandat</Button>} />
+      <DataTable rows={mandats.items} columns={columns} exportName="mandats.csv" searchPlaceholder="Rechercher un bien, une ville, un n° de mandat…" onRowClick={(m) => go(`mandats/${m.id}`)}
+        filters={[
+          { key: 'statut', label: 'Tous les statuts', options: ['Actif', 'Sous offre', 'Sous compromis', 'Vendu'].map((s) => ({ value: s, label: s })), match: (m, v) => m.statut === v },
+          { key: 'nego', label: 'Toute l’équipe', options: NEGOS.map((n) => ({ value: n, label: n })), match: (m, v) => m.nego === v },
+          { key: 'excl', label: 'Tous les mandats', options: ['Exclusif', 'Simple'].map((s) => ({ value: s, label: s })), match: (m, v) => m.exclusivite === v },
+        ]} />
       {current && (
-        <Drawer title={current.name} sub={current.company} onClose={() => go('clients')} actions={<IconButton icon={Pencil} label="Modifier" onClick={() => setEdit(current)} />}>
-          <div className="mb-5 flex items-center gap-4">
-            <Avatar name={current.name} size={56} />
-            <div><Badge tone={statusTone[current.status]} dot>{current.status}</Badge><p className="tnum mt-1.5 font-display text-2xl font-semibold">{money(current.revenue)}</p></div>
+        <Drawer title={current.titre} sub={`Mandat ${current.ref} · ${current.exclusivite.toLowerCase()}`} onClose={() => go('mandats')} actions={<IconButton icon={Pencil} label="Modifier" onClick={() => setEdit(current)} />}>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div><p className="text-xs text-muted">Prix de présentation</p><p className="tnum font-display text-2xl font-semibold">{money(current.prix)}</p></div>
+            <Badge tone={statutTone[current.statut]} dot>{current.statut}</Badge>
           </div>
-          <DetailRow label="E-mail" icon={Mail}>{current.email || '—'}</DetailRow>
-          <DetailRow label="Téléphone" icon={Phone}>{current.phone || '—'}</DetailRow>
-          <DetailRow label="Ville" icon={MapPin}>{current.city || '—'}</DetailRow>
-          <DetailRow label="Client depuis" icon={CalendarDays}>{dateFr(current.since)}</DetailRow>
-          {current.notes && <p className="mt-4 rounded-ctl bg-ink/[0.04] p-3 text-sm">{current.notes}</p>}
+          <DetailRow label="Adresse" icon={MapPin}>{[current.adresse, current.ville].filter(Boolean).join(', ')}</DetailRow>
+          <DetailRow label="Bien" icon={Ruler}>{current.type} · {current.surface} m²{current.pieces ? ` · ${plural(current.pieces, 'pièce')}` : ''}</DetailRow>
+          <DetailRow label="Vendeur" icon={User}>{current.vendeur || '—'}{current.vendeurTel && <span className="block font-normal text-muted">{current.vendeurTel}</span>}</DetailRow>
+          <DetailRow label="Négociateur" icon={Users}>{current.nego}</DetailRow>
+          <DetailRow label="Honoraires" icon={Euro}>{String(current.honoraires).replace('.', ',')} % · {money((current.prix * current.honoraires) / 100)}</DetailRow>
+          <DetailRow label="Fin de mandat" icon={CalendarDays}>{dateFr(current.fin, 'long')} <span className="font-normal text-muted">({relativeDay(current.fin).toLowerCase()})</span></DetailRow>
+          <h4 className="mt-5 mb-2 text-sm font-semibold">Acquéreurs intéressés · {interesses(current).length}</h4>
+          <div className="divide-y divide-line/70">
+            {interesses(current).map((a) => (
+              <button key={a.id} className="flex w-full items-center gap-3 py-2.5 text-left" onClick={() => go(`acquereurs/${a.id}`)}>
+                <Avatar name={a.name} size={32} />
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{a.name}</span><span className="block text-[13px] text-muted">{stageOf(a.stage).label} · {prenom(a.nego)}</span></span>
+                <RelanceBadge a={a} />
+              </button>
+            ))}
+          </div>
+          {!interesses(current).length && <p className="text-sm text-muted">Aucun acquéreur positionné sur ce bien.</p>}
         </Drawer>
       )}
       {edit && (
-        <FormModal title={edit.id ? 'Modifier le client' : 'Nouveau client'} fields={clientFields} initial={edit} onClose={() => setEdit(null)}
-          onSubmit={(v) => { edit.id ? clients.update(edit.id, v) : clients.add({ revenue: 0, since: seed.events[0].date, ...v } as Client); toast(edit.id ? 'Client mis à jour' : 'Client ajouté') }}
-          onDelete={edit.id ? async () => { if (await confirm({ title: 'Supprimer ce client ?', danger: true, confirm: 'Supprimer' })) { clients.remove(edit.id!); setEdit(null); go('clients'); toast('Client supprimé') } } : undefined} />
+        <FormModal title={edit.id ? 'Modifier le mandat' : 'Nouveau mandat'} fields={mandatFields} initial={edit} onClose={() => setEdit(null)}
+          onSubmit={(v) => {
+            const clean = { ...v, prix: Number(v.prix) || 0, honoraires: Number(v.honoraires) || 0, surface: Number(v.surface) || 0, pieces: Number(v.pieces) || 0 }
+            edit.id ? mandats.update(edit.id, clean) : mandats.add({ adresse: '', vendeur: '', vendeurTel: '', ...clean } as Mandat)
+            toast(edit.id ? 'Mandat mis à jour' : 'Mandat ajouté au portefeuille', 'ok')
+          }}
+          onDelete={edit.id ? async () => {
+            if (await confirm({ title: 'Supprimer ce mandat ?', text: 'Les acquéreurs positionnés restent dans le suivi.', danger: true, confirm: 'Supprimer' })) { mandats.remove(edit.id!); setEdit(null); go('mandats'); toast('Mandat supprimé') }
+          } : undefined} />
       )}
     </>
   )
 }
 
-/* ---------- Planning ---------- */
-function Planning() {
-  const events = useCollection('events', seed.events)
+/* ---------- Agenda partagé ---------- */
+function Agenda() {
+  const visites = useCollection('visites', seed.visites)
   const [edit, setEdit] = useState<Record<string, any> | null>(null)
   return (
     <>
-      <PageHeader title="Planning" actions={<Button variant="primary" icon={Plus} onClick={() => setEdit({ date: seed.events[0].date })}>Rendez-vous</Button>} />
-      <Calendar events={events.items} onAdd={(date) => setEdit({ date })} onEventClick={setEdit} />
+      <PageHeader title="Agenda de l’agence" sub="Visites, estimations et signatures de toute l’équipe" actions={<Button variant="primary" icon={Plus} onClick={() => setEdit({ date: day(), tone: 'accent' })}>Rendez-vous</Button>} />
+      <Calendar events={visites.items} onAdd={(date) => setEdit({ date, tone: 'accent' })} onEventClick={setEdit} />
       {edit && (
         <FormModal title={edit.id ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous'} initial={edit} onClose={() => setEdit(null)}
-          fields={[{ name: 'title', label: 'Objet', required: true }, { name: 'date', label: 'Date', type: 'date', required: true, half: true }, { name: 'time', label: 'Heure', type: 'time', half: true }, { name: 'sub', label: 'Précision' }]}
-          onSubmit={(v) => { edit.id ? events.update(edit.id, v) : events.add({ tone: 'accent', ...v } as any); toast('Planning mis à jour') }}
-          onDelete={edit.id ? () => { events.remove(edit.id); setEdit(null); toast('Rendez-vous supprimé') } : undefined} />
+          fields={[
+            { name: 'title', label: 'Objet', required: true, placeholder: 'Visite · nom de l’acquéreur' },
+            { name: 'date', label: 'Date', type: 'date', required: true, half: true },
+            { name: 'time', label: 'Heure', type: 'time', half: true },
+            { name: 'sub', label: 'Bien et négociateur', placeholder: 'T3 quai Félix Faure · Bastien' },
+            { name: 'tone', label: 'Nature', type: 'select', options: [{ value: 'accent', label: 'Visite' }, { value: 'info', label: 'Estimation' }, { value: 'ok', label: 'Signature' }, { value: 'neutral', label: 'Autre' }], required: true },
+          ]}
+          onSubmit={(v) => { edit.id ? visites.update(edit.id, v) : visites.add(v as any); toast('Agenda mis à jour', 'ok') }}
+          onDelete={edit.id ? () => { visites.remove(edit.id); setEdit(null); toast('Rendez-vous supprimé') } : undefined} />
       )}
-    </>
-  )
-}
-
-/* ---------- Tâches ---------- */
-function Tasks() {
-  const tasks = useCollection('tasks', seed.tasks)
-  const left = tasks.items.filter((t) => !t.done).length
-  return (
-    <>
-      <PageHeader title="Tâches" sub={`${left} à faire · ${tasks.items.length - left} terminée${tasks.items.length - left > 1 ? 's' : ''}`} />
-      <Card className="max-w-2xl">
-        <TaskList tasks={tasks.items} onToggle={(id) => tasks.update(id, { done: !tasks.get(id)!.done })} onAdd={(title) => tasks.add({ title, done: false })} onRemove={tasks.remove} />
-      </Card>
-    </>
-  )
-}
-
-/* ---------- Stock ---------- */
-function Stock() {
-  const products = useCollection('products', seed.products)
-  const [edit, setEdit] = useState<Partial<Product> | null>(null)
-  const low = products.items.filter((p) => p.qty <= p.min).length
-  const columns: Column<Product>[] = [
-    { key: 'name', label: 'Article', value: (p) => p.name, mobile: 'title', render: (p) => <span className="font-medium">{p.name}</span> },
-    { key: 'ref', label: 'Référence', value: (p) => p.ref, mobile: 'sub' },
-    { key: 'category', label: 'Catégorie', value: (p) => p.category, mobile: 'hide' },
-    { key: 'state', label: 'État', value: (p) => (p.qty <= 0 ? 'Rupture' : p.qty <= p.min ? 'Stock bas' : 'En stock'), mobile: 'sub', render: (p) => <StockBadge qty={p.qty} min={p.min} /> },
-    { key: 'qty', label: 'Quantité', value: (p) => p.qty, align: 'right', mobile: 'side', render: (p) => <Stepper value={p.qty} onChange={(qty) => products.update(p.id, { qty })} /> },
-    { key: 'value', label: 'Valeur', value: (p) => p.qty * p.price, align: 'right', mobile: 'hide', render: (p) => money(p.qty * p.price) },
-  ]
-  return (
-    <>
-      <PageHeader title="Stock" sub={`${low} article${low > 1 ? 's' : ''} à réapprovisionner · valeur ${money(products.items.reduce((s, p) => s + p.qty * p.price, 0))}`}
-        actions={<Button variant="primary" icon={Plus} onClick={() => setEdit({})}>Article</Button>} />
-      <DataTable rows={products.items} columns={columns} exportName="stock.csv" searchPlaceholder="Rechercher un article…" onRowClick={setEdit}
-        filters={[{ key: 'cat', label: 'Toutes les catégories', options: [...new Set(products.items.map((p) => p.category))].map((c) => ({ value: c, label: c })), match: (p, v) => p.category === v }]} />
-      {edit && (
-        <FormModal title={edit.id ? 'Modifier l’article' : 'Nouvel article'} initial={edit} onClose={() => setEdit(null)}
-          fields={[{ name: 'name', label: 'Désignation', required: true }, { name: 'ref', label: 'Référence', half: true }, { name: 'category', label: 'Catégorie', half: true }, { name: 'qty', label: 'Quantité', type: 'number', half: true }, { name: 'min', label: 'Seuil d’alerte', type: 'number', half: true }, { name: 'price', label: 'Prix unitaire', type: 'number', suffix: '€' }]}
-          onSubmit={(v) => { edit.id ? products.update(edit.id, v) : products.add(v as Product); toast('Stock mis à jour') }}
-          onDelete={edit.id ? () => { products.remove(edit.id!); setEdit(null); toast('Article supprimé') } : undefined} />
-      )}
-    </>
-  )
-}
-
-/* ---------- Documents ---------- */
-function Documents() {
-  const docs = useCollection('docs', seed.docs)
-  return (
-    <>
-      <PageHeader title="Documents" sub="Aperçus simulés, aucun fichier n’est envoyé" />
-      <DocumentList docs={docs.items} onAdd={(d) => docs.add(d)} onRemove={docs.remove} />
-    </>
-  )
-}
-
-/* ---------- Simulateur ---------- */
-function Simulator() {
-  return (
-    <>
-      <PageHeader title="Simulateur de devis" sub="Le résultat se met à jour en direct" actions={<PrintButton />} />
-      <Calculator
-        inputs={[
-          { name: 'days', label: 'Jours de prestation', min: 1, max: 60, value: 12, unit: 'j' },
-          { name: 'rate', label: 'Tarif journalier', min: 300, max: 1500, step: 10, value: 650, unit: '€' },
-          { name: 'discount', label: 'Remise', min: 0, max: 30, value: 5, unit: '%' },
-          { name: 'vat', label: 'TVA', type: 'select', value: '20', options: [{ value: '20', label: '20 %' }, { value: '10', label: '10 %' }, { value: '0', label: 'Exonéré' }] },
-        ]}
-        compute={(v) => {
-          const base = v.days * v.rate, disc = base * (v.discount / 100), ht = base - disc, tva = ht * (Number(v.vat) / 100)
-          return [
-            { label: 'Total TTC', value: money(ht + tva), strong: true },
-            { label: 'Montant brut', value: money(base) },
-            { label: 'Remise', value: `− ${money(disc)}` },
-            { label: 'Total HT', value: money(ht) },
-            { label: 'TVA', value: money(tva) },
-          ]
-        }}
-      />
     </>
   )
 }

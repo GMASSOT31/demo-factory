@@ -1,9 +1,9 @@
 {
-  "slug": "atelier",
-  "name": "Atelier",
-  "tagline": "Le socle des démonstrations",
-  "description": "Bibliothèque de composants métier prête à l'emploi : pilotage, clients, planning, stock et documents.",
-  "color": "#4338ca",
+  "slug": "pierre-et-clefs",
+  "name": "Pierre & Clefs",
+  "tagline": "Mandats, acquéreurs et relances en un regard",
+  "description": "Le suivi commercial de l'agence immobilière : mandats, acquéreurs, visites et relances, de la première visite à l'acte.",
+  "color": "#0f5c6e",
   "public": false,
   "ogPath": "#/"
 }
