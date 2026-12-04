@@ -111,6 +111,9 @@ Couleurs dans `Donut`, `BarChart`, `BarList` : `data: [{label, value, color: 'va
 les fixer dès qu'une catégorie a un sens (gagné = ok, en retard = danger). Kanban : 5 colonnes au plus, libellés d'un ou deux mots.
 Tests Playwright : connexion `input[name="login"]` / `input[name="password"]` ; préfixer les sélecteurs par `main ` (le menu et la liste mobile sont aussi dans le DOM).
 localStorage est préfixé par `slug` : deux démonstrations ne se mélangent jamais.
+Blocs du site : `Hero{…, onPrimary, onSecondary}` · `Features.items = [{icon, title, text}]` · `Stats.items = [{value, label}]` (valeur courte : « 12 », « 9/10 ») ·
+`Testimonials.items = [{quote, name, role}]` (exactement 3) · `Pricing.plans = [{name, price, unit, text, features[], featured?, cta?}]` · `Faq.items = [{q, a}]` ·
+`QuoteBlock{quote, name, role}` · `CtaBand{title, text, cta, onCta}` · `SiteFooter{columns: [{title, links[]}], note}` · `SiteNav.links = [{href: '#prestations', label}]` (ancres des `Section id`).
 **Classes utiles** couleurs `bg-surface bg-bg text-ink text-muted text-faint border-line bg-accent text-accent bg-accent-soft` (+ `ok`, `warn`,
 `danger`, `info` et leurs `-soft`) · `rounded-card`, `rounded-ctl`, `shadow-card`, `font-display`, `tnum` (chiffres alignés), `stagger`, `animate-in`.
 
@@ -123,6 +126,11 @@ localStorage est préfixé par `slug` : deux démonstrations ne se mélangent ja
   Dans `App` : `const { page } = useRoute(''); return page === 'admin' || page.startsWith('admin') ? <Admin /> : <Site />`
   (préfixer les pages d'administration par `admin`, ex. `admin`, `admin-demandes`). Le formulaire de contact enregistre
   dans une collection lue par l'administration. Textes soignés, concrets, sans jargon ni superlatifs creux.
+  Formulaire public : l'écrire à la main avec `Field`, `Input`, `Select`, `Textarea`, puis afficher un écran de confirmation.
+  Réalisations ou produits : cartes avec `Art variant={i}` et, si le métier s'y prête, une petite illustration SVG par-dessus ;
+  on peut surcharger `--bg` et `--accent-soft` dans `theme.css` pour une ambiance chaude. Éviter un accent presque noir sur un site
+  (les visuels `Art` deviennent ternes) : préférer une teinte profonde. Italique Fraunces : `@fontsource-variable/fraunces/wght-italic.css`.
+  Relecture : `.shots/m-site.png` et `.shots/d-site.png` montrent le site entier.
 - **Fiche détaillée en pleine page** (objet central riche : chantier, dossier, bien…) : sous-route `#/chantiers/<id>` lue avec
   `param` ; en tête un bouton retour (`Button variant="ghost" icon={ArrowLeft} onClick={() => go('chantiers')}`), puis `Segmented`
   pour les onglets. Pour une fiche simple, préférer le `Drawer` du modèle. Ajouter la sous-route à `checkPaths`.

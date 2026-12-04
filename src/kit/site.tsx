@@ -50,7 +50,7 @@ export function SiteNav({ links, cta, icon: Icon, onCta }: { links: { href: stri
           {links.map((l) => <button key={l.href} onClick={() => jump(l.href)} className="transition hover:text-ink">{l.label}</button>)}
         </nav>
         <div className="flex items-center gap-2">
-          {cta && <Button variant="primary" size="sm" className="hidden h-9 sm:inline-flex" onClick={onCta}>{cta}</Button>}
+          {cta && <Button variant="primary" size="sm" className="h-9 max-sm:hidden" onClick={onCta}>{cta}</Button>}
           <button aria-label="Menu" className="flex h-10 w-10 items-center justify-center md:hidden" onClick={() => setOpen((o) => !o)}>{open ? <X size={22} /> : <MenuIcon size={22} />}</button>
         </div>
       </div>
@@ -126,7 +126,7 @@ export function Stats({ items }: { items: { value: string; label: string }[] }) 
     <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
       {items.map((s, i) => (
         <Reveal key={s.label} delay={i * 60}>
-          <p className="tnum font-display text-[40px] leading-none font-semibold sm:text-[52px]">{s.value}</p>
+          <p className="tnum font-display text-[34px] leading-none font-semibold whitespace-nowrap sm:text-[48px]">{s.value}</p>
           <p className="mt-2 text-sm opacity-65">{s.label}</p>
         </Reveal>
       ))}

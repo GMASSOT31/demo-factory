@@ -26,7 +26,13 @@ try {
       const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       ok(w <= 1, `${name} · ${where} : pas de débordement horizontal`)
     }
-    const snap = async (id) => { if (shots) { mkdirSync('.shots', { recursive: true }); await page.screenshot({ path: `.shots/${mobile ? 'm' : 'd'}-${id}.png`, fullPage: !mobile }) } }
+    const snap = async (id) => { if (shots) {
+      if (id === 'site') { // fait défiler tout le site pour déclencher les apparitions, puis capture la page entière
+        const h = await page.evaluate(() => document.documentElement.scrollHeight)
+        for (let y = 0; y < h; y += 600) { await page.evaluate((v) => scrollTo(0, v), y); await page.waitForTimeout(90) }
+        await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(250)
+        mkdirSync('.shots', { recursive: true }); await page.screenshot({ path: `.shots/${mobile ? 'm' : 'd'}-site.png`, fullPage: true }); return
+      } mkdirSync('.shots', { recursive: true }); await page.screenshot({ path: `.shots/${mobile ? 'm' : 'd'}-${id}.png`, fullPage: !mobile }) } }
 
     await page.goto(srv.url)
     await page.waitForTimeout(500)
