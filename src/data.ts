@@ -1,66 +1,85 @@
-// Données fictives de l'application modèle. Les dates sont relatives à aujourd'hui (day(n)).
-import { day, type CalEvent, type Doc, type Task } from './kit'
+// Données fictives de Maison Valcourt. Les dates sont relatives à aujourd'hui (day(n)).
+import { day } from './kit'
 
-export type Client = { id: string; name: string; company: string; email: string; phone: string; city: string; status: 'Actif' | 'Prospect' | 'Inactif'; revenue: number; since: string; notes?: string }
-export type Deal = { id: string; title: string; client: string; amount: number; stage: string; due: string }
-export type Product = { id: string; name: string; ref: string; category: string; qty: number; min: number; price: number }
+export const BIENS = ['Appartement', 'Échoppe', 'Maison', 'Commerce ou bureaux'] as const
+export const PRESTATIONS = ['Conception complète', 'Rénovation de l’ancien', 'Mobilier sur mesure', 'Décoration et ameublement', 'Espace professionnel', 'Je ne sais pas encore'] as const
+export const BUDGETS = ['Moins de 30 000 €', '30 000 à 80 000 €', '80 000 à 150 000 €', 'Plus de 150 000 €', 'À définir ensemble'] as const
+export const CRENEAUX = ['En semaine, le matin', 'En semaine, l’après-midi', 'En fin de journée', 'Le samedi matin'] as const
+export const STATUTS = ['Nouvelle', 'Contactée', 'Rendez-vous fixé', 'Projet signé', 'Sans suite'] as const
+export const SCENES = ['Salon', 'Cuisine', 'Chambre', 'Bureau', 'Salle de bain', 'Boutique'] as const
+export const AMBIANCES = ['Pierre et chêne', 'Vert sauge', 'Terracotta', 'Bleu nuit', 'Noir et laiton', 'Lin et ocre'] as const
 
-export const STAGES = [
-  { id: 'nouveau', label: 'Nouveau', tone: 'neutral' as const },
-  { id: 'qualifie', label: 'Qualifié', tone: 'info' as const },
-  { id: 'proposition', label: 'Proposition', tone: 'warn' as const },
-  { id: 'gagne', label: 'Gagné', tone: 'ok' as const },
+export type Statut = (typeof STATUTS)[number]
+export type Scene = (typeof SCENES)[number]
+export type Ambiance = (typeof AMBIANCES)[number]
+
+export type Realisation = {
+  id: string; titre: string; lieu: string; type: string; surface: number; annee: number; duree: number
+  scene: Scene; ambiance: Ambiance; resume: string; detail: string; visible: boolean
+}
+export type Demande = {
+  id: string; date: string; nom: string; email: string; tel: string; ville: string; bien: string; prestation: string
+  surface: number; budget: string; creneau: string; message: string; statut: Statut; note?: string
+}
+export type Avis = { id: string; quote: string; name: string; role: string; visible: boolean }
+
+export const realisations: Realisation[] = [
+  { id: 'r1', titre: 'L’échoppe aux deux lumières', lieu: 'Saint-Genès, Bordeaux', type: 'Échoppe', surface: 142, annee: 2026, duree: 7, scene: 'Salon', ambiance: 'Pierre et chêne', visible: true,
+    resume: 'Une échoppe double ouverte sur son jardin, sans rien perdre de ses moulures.',
+    detail: 'Le couloir central a été supprimé pour relier la rue au jardin d’un seul regard. Parquet en chêne posé à l’anglaise, bibliothèque dessinée sur mesure autour de la cheminée en pierre, verrière en acier côté cuisine. Les moulures d’origine ont été relevées, restaurées puis reposées.' },
+  { id: 'r2', titre: 'Un balcon sur les quais', lieu: 'Chartrons, Bordeaux', type: 'Appartement', surface: 96, annee: 2026, duree: 5, scene: 'Cuisine', ambiance: 'Vert sauge', visible: true,
+    resume: 'La cuisine devient le cœur d’un appartement XVIIIᵉ longtemps cloisonné.',
+    detail: 'Trois petites pièces réunies en une seule, organisée autour d’un îlot en pierre de Bourgogne. Façades laquées vert sauge, crédence en zellige, suspensions en verre soufflé. Les rangements montent jusqu’aux 3,40 m de plafond et dissimulent l’électroménager.' },
+  { id: 'r3', titre: 'La maison sous les pins', lieu: 'Le Bouscat', type: 'Maison', surface: 210, annee: 2025, duree: 9, scene: 'Chambre', ambiance: 'Lin et ocre', visible: true,
+    resume: 'Une maison des années 1930 repensée pour une famille de cinq.',
+    detail: 'Création d’une suite parentale sous les combles, avec dressing traversant et salle d’eau en tadelakt. Au rez-de-chaussée, les circulations ont été redessinées pour que chacun trouve sa place : coin lecture, bureau fermé, grande table familiale.' },
+  { id: 'r4', titre: 'Cabinet d’avocats Lestrade', lieu: 'Triangle d’or, Bordeaux', type: 'Commerce ou bureaux', surface: 180, annee: 2025, duree: 4, scene: 'Bureau', ambiance: 'Bleu nuit', visible: true,
+    resume: 'Recevoir avec discrétion, travailler au calme : huit bureaux et une bibliothèque.',
+    detail: 'Les salles de réunion sont isolées par des cloisons acoustiques habillées de noyer. La bibliothèque juridique court sur douze mètres et sert de fil conducteur. Chantier mené en quatre mois, sans interruption de l’activité du cabinet.' },
+  { id: 'r5', titre: 'Le bain de pierre', lieu: 'Caudéran, Bordeaux', type: 'Maison', surface: 18, annee: 2025, duree: 2, scene: 'Salle de bain', ambiance: 'Terracotta', visible: true,
+    resume: 'Une salle de bain pensée comme une pièce à vivre, baignée de lumière du matin.',
+    detail: 'Vasque taillée dans un bloc de travertin, miroir en arche, enduit à la chaux teinté dans la masse. La douche à l’italienne remplace une ancienne lingerie ; le chauffage par le sol a permis de libérer tous les murs.' },
+  { id: 'r6', titre: 'Librairie Les Heures claires', lieu: 'Saint-Pierre, Bordeaux', type: 'Commerce ou bureaux', surface: 74, annee: 2024, duree: 3, scene: 'Boutique', ambiance: 'Noir et laiton', visible: true,
+    resume: 'Une librairie de quartier où l’on a envie de s’attarder.',
+    detail: 'Trois arches en enfilade rythment la boutique, du comptoir jusqu’au salon de lecture. Rayonnages en chêne teinté, éclairage en laiton à hauteur de regard, banquette sous la vitrine. Ouverture maintenue pendant les travaux, réalisés par tranches.' },
+  { id: 'r7', titre: 'Le pied-à-terre du Jardin public', lieu: 'Jardin public, Bordeaux', type: 'Appartement', surface: 58, annee: 2024, duree: 3, scene: 'Salon', ambiance: 'Terracotta', visible: false,
+    resume: 'Cinquante-huit mètres carrés qui en paraissent le double.',
+    detail: 'Un meuble unique, dessiné sur toute la longueur du séjour, réunit bibliothèque, bureau escamotable et rangements. Les teintes chaudes répondent aux arbres du jardin, visibles depuis chaque fenêtre.' },
+  { id: 'r8', titre: 'La cuisine d’été', lieu: 'Pessac', type: 'Maison', surface: 34, annee: 2024, duree: 2, scene: 'Cuisine', ambiance: 'Pierre et chêne', visible: false,
+    resume: 'Une extension vitrée pour cuisiner face au jardin.',
+    detail: 'Extension à ossature bois, plan de travail en pierre de Frontenac, grandes baies coulissantes à galandage.' },
 ]
 
-export const clients: Client[] = [
-  { id: 'c1', name: 'Camille Laurent', company: 'Maison Laurent', email: 'camille@maison-laurent.example', phone: '06 12 00 01 01', city: 'Lyon', status: 'Actif', revenue: 48200, since: day(-420) },
-  { id: 'c2', name: 'Hugo Marchand', company: 'Atelier Marchand', email: 'hugo@atelier-marchand.example', phone: '06 12 00 01 02', city: 'Bordeaux', status: 'Actif', revenue: 31750, since: day(-310) },
-  { id: 'c3', name: 'Inès Morel', company: 'Studio Morel', email: 'ines@studio-morel.example', phone: '06 12 00 01 03', city: 'Nantes', status: 'Prospect', revenue: 0, since: day(-12) },
-  { id: 'c4', name: 'Louis Perrin', company: 'Perrin & Fils', email: 'louis@perrin-fils.example', phone: '06 12 00 01 04', city: 'Toulouse', status: 'Actif', revenue: 22900, since: day(-198) },
-  { id: 'c5', name: 'Sarah Benali', company: 'Cabinet Benali', email: 'sarah@cabinet-benali.example', phone: '06 12 00 01 05', city: 'Marseille', status: 'Prospect', revenue: 0, since: day(-5) },
-  { id: 'c6', name: 'Théo Garnier', company: 'Garnier Conseil', email: 'theo@garnier-conseil.example', phone: '06 12 00 01 06', city: 'Lille', status: 'Inactif', revenue: 8400, since: day(-640) },
-  { id: 'c7', name: 'Jeanne Roussel', company: 'Roussel Design', email: 'jeanne@roussel-design.example', phone: '06 12 00 01 07', city: 'Paris', status: 'Actif', revenue: 64300, since: day(-510) },
-  { id: 'c8', name: 'Malo Fontaine', company: 'Fontaine Habitat', email: 'malo@fontaine-habitat.example', phone: '06 12 00 01 08', city: 'Rennes', status: 'Actif', revenue: 17650, since: day(-95) },
+export const demandes: Demande[] = [
+  { id: 'd1', date: day(0), nom: 'Clémence Aubry', email: 'clemence.aubry@courriel.example', tel: '06 12 00 21 01', ville: 'Bordeaux, Nansouty', bien: 'Échoppe', prestation: 'Rénovation de l’ancien', surface: 118, budget: '80 000 à 150 000 €', creneau: 'Le samedi matin', statut: 'Nouvelle',
+    message: 'Nous venons d’acheter une échoppe simple à rénover entièrement. Nous aimerions ouvrir la cuisine sur le jardin et créer une troisième chambre.' },
+  { id: 'd2', date: day(0), nom: 'Antoine Delmas', email: 'a.delmas@courriel.example', tel: '06 12 00 21 02', ville: 'Bordeaux, Chartrons', bien: 'Appartement', prestation: 'Mobilier sur mesure', surface: 82, budget: 'Moins de 30 000 €', creneau: 'En fin de journée', statut: 'Nouvelle',
+    message: 'Je cherche une bibliothèque sur mesure pour un séjour avec 3,20 m sous plafond, et un dressing pour la chambre.' },
+  { id: 'd3', date: day(-1), nom: 'Margaux Teyssier', email: 'margaux@teyssier-conseil.example', tel: '06 12 00 21 03', ville: 'Mérignac', bien: 'Commerce ou bureaux', prestation: 'Espace professionnel', surface: 240, budget: 'Plus de 150 000 €', creneau: 'En semaine, le matin', statut: 'Nouvelle',
+    message: 'Nous emménageons dans de nouveaux bureaux en mars. Douze postes, deux salles de réunion et un espace d’accueil à imaginer.' },
+  { id: 'd4', date: day(-2), nom: 'Julien et Sophie Carrère', email: 'famille.carrere@courriel.example', tel: '06 12 00 21 04', ville: 'Le Bouscat', bien: 'Maison', prestation: 'Conception complète', surface: 190, budget: 'Plus de 150 000 €', creneau: 'Le samedi matin', statut: 'Contactée', note: 'Rappelés mardi. Souhaitent une visite avant la signature chez le notaire, le 18.',
+    message: 'Maison des années 1950 en cours d’acquisition. Tout est à revoir : distribution, cuisine, deux salles de bain.' },
+  { id: 'd5', date: day(-3), nom: 'Élodie Vasseur', email: 'elodie.vasseur@courriel.example', tel: '06 12 00 21 05', ville: 'Bordeaux, Saint-Michel', bien: 'Appartement', prestation: 'Décoration et ameublement', surface: 64, budget: 'Moins de 30 000 €', creneau: 'En semaine, l’après-midi', statut: 'Contactée',
+    message: 'Appartement refait à neuf mais sans âme. J’aimerais des conseils pour les couleurs, les luminaires et le mobilier.' },
+  { id: 'd6', date: day(-4), nom: 'Bertrand Lacoste', email: 'b.lacoste@courriel.example', tel: '06 12 00 21 06', ville: 'Bordeaux, Caudéran', bien: 'Maison', prestation: 'Rénovation de l’ancien', surface: 160, budget: '80 000 à 150 000 €', creneau: 'En semaine, le matin', statut: 'Rendez-vous fixé', note: 'Première rencontre sur place jeudi à 9 h 30. Apporter le carnet de références « maisons ».',
+    message: 'Rénovation du rez-de-chaussée d’une maison bourgeoise : cuisine, salle à manger et entrée.' },
+  { id: 'd7', date: day(-6), nom: 'Nadia Belkacem', email: 'nadia@maison-belkacem.example', tel: '06 12 00 21 07', ville: 'Bordeaux, Saint-Pierre', bien: 'Commerce ou bureaux', prestation: 'Espace professionnel', surface: 55, budget: '30 000 à 80 000 €', creneau: 'En semaine, le matin', statut: 'Rendez-vous fixé',
+    message: 'Ouverture d’un salon de thé au printemps. Local brut, belle hauteur, vitrine sur rue piétonne.' },
+  { id: 'd8', date: day(-9), nom: 'Pierre-Yves Morin', email: 'py.morin@courriel.example', tel: '06 12 00 21 08', ville: 'Talence', bien: 'Échoppe', prestation: 'Conception complète', surface: 135, budget: '80 000 à 150 000 €', creneau: 'En fin de journée', statut: 'Projet signé', note: 'Lettre de mission signée. Relevé des existants prévu la semaine prochaine.',
+    message: 'Échoppe double avec jardin. Nous voulons une extension et une suite parentale à l’étage.' },
+  { id: 'd9', date: day(-12), nom: 'Camille Roumégous', email: 'camille.r@courriel.example', tel: '06 12 00 21 09', ville: 'Bordeaux, Jardin public', bien: 'Appartement', prestation: 'Rénovation de l’ancien', surface: 110, budget: '80 000 à 150 000 €', creneau: 'En semaine, l’après-midi', statut: 'Projet signé',
+    message: 'Appartement haussmannien à redistribuer, avec conservation des parquets et des cheminées.' },
+  { id: 'd10', date: day(-15), nom: 'Hugo Fabre', email: 'hugo.fabre@courriel.example', tel: '06 12 00 21 10', ville: 'Arcachon', bien: 'Maison', prestation: 'Décoration et ameublement', surface: 95, budget: '30 000 à 80 000 €', creneau: 'Le samedi matin', statut: 'Sans suite', note: 'Projet reporté à l’an prochain. Recontacter en septembre.',
+    message: 'Villa de vacances à meubler entièrement avant l’été.' },
+  { id: 'd11', date: day(-18), nom: 'Isabelle Peyrat', email: 'isabelle.peyrat@courriel.example', tel: '06 12 00 21 11', ville: 'Bordeaux, Bastide', bien: 'Appartement', prestation: 'Mobilier sur mesure', surface: 70, budget: 'Moins de 30 000 €', creneau: 'En fin de journée', statut: 'Contactée',
+    message: 'Besoin d’un bureau intégré et de rangements dans une entrée étroite.' },
+  { id: 'd12', date: day(-23), nom: 'Marc Dulong', email: 'marc@dulong-vins.example', tel: '06 12 00 21 12', ville: 'Saint-Émilion', bien: 'Commerce ou bureaux', prestation: 'Espace professionnel', surface: 120, budget: 'Plus de 150 000 €', creneau: 'En semaine, le matin', statut: 'Rendez-vous fixé',
+    message: 'Création d’un espace de dégustation dans un ancien chai. Pierre apparente, charpente à conserver.' },
 ]
-export const deals: Deal[] = [
-  { id: 'd1', title: 'Refonte du site', client: 'Maison Laurent', amount: 12400, stage: 'proposition', due: day(6) },
-  { id: 'd2', title: 'Contrat annuel', client: 'Roussel Design', amount: 28000, stage: 'gagne', due: day(-3) },
-  { id: 'd3', title: 'Audit initial', client: 'Studio Morel', amount: 3200, stage: 'nouveau', due: day(12) },
-  { id: 'd4', title: 'Extension de gamme', client: 'Perrin & Fils', amount: 9800, stage: 'qualifie', due: day(9) },
-  { id: 'd5', title: 'Accompagnement', client: 'Cabinet Benali', amount: 5600, stage: 'nouveau', due: day(15) },
-  { id: 'd6', title: 'Formation équipe', client: 'Atelier Marchand', amount: 4300, stage: 'qualifie', due: day(4) },
-  { id: 'd7', title: 'Maintenance', client: 'Fontaine Habitat', amount: 6900, stage: 'proposition', due: day(2) },
+
+export const avis: Avis[] = [
+  { id: 'a1', quote: 'Hélène a compris notre façon de vivre avant de dessiner le moindre trait. Le chantier a été livré avec trois jours d’avance, au centime près.', name: 'Anne et Thomas Rivière', role: 'Échoppe à Saint-Genès', visible: true },
+  { id: 'a2', quote: 'Chaque vendredi, un compte rendu illustré et un point budget. Nous vivions à Lyon pendant les travaux et n’avons jamais eu la moindre inquiétude.', name: 'Mathilde Sarrazin', role: 'Appartement aux Chartrons', visible: true },
+  { id: 'a3', quote: 'Nos clients nous parlent de la bibliothèque avant de nous parler de leur dossier. Le cabinet nous ressemble enfin.', name: 'Maître Paul Lestrade', role: 'Cabinet d’avocats, Triangle d’or', visible: true },
+  { id: 'a4', quote: 'Un regard très sûr sur les matières et beaucoup d’écoute. Nous avons gardé la librairie ouverte pendant tout le chantier.', name: 'Lucie Ferran', role: 'Librairie Les Heures claires', visible: false },
 ]
-export const events: CalEvent[] = [
-  { id: 'e1', title: 'Rendez-vous Maison Laurent', date: day(0), time: '10:00', end: '11:00', tone: 'accent', sub: 'Présentation de la proposition' },
-  { id: 'e2', title: 'Appel Studio Morel', date: day(0), time: '14:30', tone: 'info', sub: 'Premier échange' },
-  { id: 'e3', title: 'Livraison Perrin & Fils', date: day(1), time: '09:00', tone: 'ok' },
-  { id: 'e4', title: 'Point hebdomadaire', date: day(2), time: '16:00', tone: 'neutral' },
-  { id: 'e5', title: 'Relance Cabinet Benali', date: day(3), time: '11:30', tone: 'warn' },
-  { id: 'e6', title: 'Signature Roussel Design', date: day(5), time: '15:00', tone: 'ok' },
-  { id: 'e7', title: 'Visite Fontaine Habitat', date: day(-2), time: '10:30', tone: 'accent' },
-]
-export const tasks: Task[] = [
-  { id: 't1', title: 'Envoyer la proposition à Maison Laurent', done: false, due: day(0), tag: 'Commercial' },
-  { id: 't2', title: 'Préparer la facture de mars', done: false, due: day(1), tag: 'Gestion' },
-  { id: 't3', title: 'Relancer Cabinet Benali', done: false, due: day(-1), tag: 'Commercial' },
-  { id: 't4', title: 'Commander les fournitures', done: true, due: day(-2), tag: 'Stock' },
-  { id: 't5', title: 'Mettre à jour les tarifs', done: false, due: day(6), tag: 'Gestion' },
-]
-export const products: Product[] = [
-  { id: 'p1', name: 'Coffret découverte', ref: 'CF-001', category: 'Coffrets', qty: 42, min: 10, price: 39 },
-  { id: 'p2', name: 'Carnet relié', ref: 'CR-014', category: 'Papeterie', qty: 6, min: 12, price: 18 },
-  { id: 'p3', name: 'Lampe d’atelier', ref: 'LA-220', category: 'Mobilier', qty: 0, min: 3, price: 129 },
-  { id: 'p4', name: 'Tablier en lin', ref: 'TL-031', category: 'Textile', qty: 25, min: 8, price: 45 },
-  { id: 'p5', name: 'Boîte de rangement', ref: 'BR-102', category: 'Mobilier', qty: 14, min: 5, price: 27 },
-  { id: 'p6', name: 'Stylo plume', ref: 'SP-007', category: 'Papeterie', qty: 3, min: 6, price: 62 },
-]
-export const docs: Doc[] = [
-  { id: 'f1', name: 'Devis Maison Laurent.pdf', kind: 'pdf', size: '248 Ko', date: day(-2), tag: 'Devis' },
-  { id: 'f2', name: 'Contrat Roussel Design.pdf', kind: 'pdf', size: '512 Ko', date: day(-8), tag: 'Contrat' },
-  { id: 'f3', name: 'Inventaire.xlsx', kind: 'sheet', size: '86 Ko', date: day(-1) },
-  { id: 'f4', name: 'Photo vitrine.jpg', kind: 'image', size: '1,8 Mo', date: day(-15) },
-]
-export const months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc']
-export const revenue = [18, 21, 19, 24, 27, 26, 31, 29, 34, 38, 36, 42].map((n) => n * 1000)
-export const revenuePrev = [15, 17, 18, 19, 22, 23, 24, 26, 27, 29, 31, 33].map((n) => n * 1000)

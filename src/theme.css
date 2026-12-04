@@ -1,10 +1,12 @@
 /* Identité visuelle de CETTE démonstration. Tout le reste découle de ces quelques variables.
-   --h : teinte (0 rouge, 30 orange, 85 or, 150 vert, 190 sarcelle, 240 bleu, 270 indigo, 320 prune)
    Garder --accent identique à "color" dans demo.config.json. */
 :root {
-  --h: 272;
-  --accent: #4338ca;
-  --radius: 16px;
-  --radius-sm: 10px;
-  /* --font-heading: "Fraunces Variable", Georgia, serif;  (importer la police dans main.tsx) */
+  --h: 65;
+  --accent: #4a3426;
+  --accent-soft: oklch(0.945 0.018 70);
+  --bg: oklch(0.978 0.008 80);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --font-heading: "Fraunces Variable", Georgia, serif;
+  --heading-tracking: -0.01em;
 }
