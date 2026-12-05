@@ -13,7 +13,7 @@ export default function App() {
 }
 
 function Intro() {
-  const steps = ['Côté client : touchez « Vous hésitez ? », ajoutez deux ou trois choses, envoyez la commande au bar.', 'Côté patron, onglet Service : votre commande est là. Faites-la avancer.', 'Onglet Carte : coupez le Mojito, changez un prix, puis retournez voir la carte client.', 'Onglet Réglages : forcez l’happy hour et regardez les prix changer côté client.']
+  const steps = ['Côté client : ouvrez une rubrique, touchez + sur deux ou trois choses, puis « Commander ».', 'Côté patron, onglet Service : votre commande est là. Faites-la avancer.', 'Onglet Carte : coupez le Mojito, changez un prix, puis retournez voir la carte client.', 'Onglet Réglages : forcez l’happy hour et regardez les prix changer côté client.']
   return (
     <div className="night min-h-full px-5 py-10">
       <div className="mx-auto max-w-[520px]">
