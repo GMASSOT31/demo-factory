@@ -1,9 +1,10 @@
 {
-  "slug": "atelier",
-  "name": "Atelier",
-  "tagline": "Le socle des démonstrations",
-  "description": "Bibliothèque de composants métier prête à l'emploi : pilotage, clients, planning, stock et documents.",
-  "color": "#4338ca",
-  "public": false,
-  "ogPath": "#/"
+  "slug": "akazha",
+  "name": "Ākāzha",
+  "tagline": "La carte, commandée depuis la table",
+  "description": "Tapas & drinks à Plaisance-du-Touch : découvrez la carte, laissez-vous guider et commandez depuis votre table.",
+  "color": "#4a3526",
+  "public": true,
+  "ogPath": "#/",
+  "ogNote": "Ouvrir la carte →"
 }

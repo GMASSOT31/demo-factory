@@ -1,10 +1,27 @@
-/* Identité visuelle de CETTE démonstration. Tout le reste découle de ces quelques variables.
-   --h : teinte (0 rouge, 30 orange, 85 or, 150 vert, 190 sarcelle, 240 bleu, 270 indigo, 320 prune)
-   Garder --accent identique à "color" dans demo.config.json. */
+/* Ākāzha : sable et brun espresso (identité du restaurant). Le côté client passe en ambiance « soirée » (.night). */
 :root {
-  --h: 272;
-  --accent: #4338ca;
-  --radius: 16px;
-  --radius-sm: 10px;
-  /* --font-heading: "Fraunces Variable", Georgia, serif;  (importer la police dans main.tsx) */
+  --h: 75;
+  --accent: #4a3526;
+  --bg: #f4efe4;
+  --accent-soft: #e9dfcc;
+  --line: #e2d9c7;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --font-heading: "Fraunces Variable", Georgia, serif;
+  --heading-tracking: -0.01em;
 }
+.night {
+  --bg: #15110d;
+  --surface: #201914;
+  --ink: #f2eadb;
+  --muted: #b5a791;
+  --faint: #807362;
+  --line: #352a20;
+  --accent: #e3cfa4;
+  --accent-ink: #1b140d;
+  --accent-soft: #2b2218;
+  --shadow-pop: 0 18px 50px -10px rgba(0, 0, 0, 0.7);
+  background: var(--bg);
+  color: var(--ink);
+}
+.night ::selection { background: rgba(227, 207, 164, 0.3); }
