@@ -89,10 +89,10 @@ function ClientView({ title = 'Ce que voit le client', children }: { title?: str
     </div>
   )
 }
-function Row({ name, desc, off, children }: { name: string; desc?: string; off?: boolean; children?: ReactNode }) {
+function Row({ name, desc, off, compact, children }: { name: string; desc?: string; off?: boolean; compact?: boolean; children?: ReactNode }) {
   return (
-    <div className={cx('flex min-h-[64px] items-center gap-3 border-b border-line/60 py-2.5 last:border-0', off && 'opacity-45')}>
-      <div className="min-w-0 flex-1"><p className="text-[17px] leading-snug font-medium">{name}</p><p className="text-[14px] text-muted">{off ? 'Épuisé ce soir' : desc}</p></div>
+    <div className={cx('flex items-center gap-3 border-b border-line/60 last:border-0', compact ? 'min-h-[54px] py-1.5' : 'min-h-[64px] py-2.5', off && 'opacity-45')}>
+      <div className="min-w-0 flex-1"><p className="text-[17px] leading-snug font-medium">{name}</p>{(off || desc) && <p className="text-[14px] text-muted">{off ? 'Épuisé ce soir' : desc}</p>}</div>
       {children}
     </div>
   )
@@ -152,24 +152,23 @@ function Patron() {
   const step = (d: number) => setS({ ...s, prix: Math.min(30, Math.max(1, Math.round((s.prix + d) * 2) / 2)) })
   return (
     <>
-      <Kicker>Votre autonomie</Kicker>
-      <H>Votre carte évolue au rythme de votre établissement.</H>
-      <Lead>Essayez : trois gestes, depuis votre téléphone. Le résultat s’affiche aussitôt sur la carte de vos clients, juste en dessous.</Lead>
-      <div className="mt-6 rounded-[22px] border border-line bg-surface px-4">
-        <div className="flex min-h-[60px] items-center gap-3 border-b border-line">
+      <h1 className="-mt-4 font-display text-[24px] leading-[1.15] font-medium sm:text-[40px]">Votre carte évolue au rythme de votre établissement.</h1>
+      <p className="mt-2 text-[16px] text-muted">Essayez : la carte du client change aussitôt.</p>
+      <div className="mt-3 rounded-[22px] border border-line bg-surface px-4">
+        <div className="flex min-h-[56px] items-center gap-3 border-b border-line">
           <span className="flex-1 text-[17px] leading-snug font-medium">Prix du Mojito</span>
           <button data-prix="moins" aria-label="Baisser le prix" onClick={() => step(-0.5)} className="flex h-11 w-11 items-center justify-center rounded-full border border-line active:scale-90"><Minus size={18} /></button>
           <span data-prix="valeur" className="tnum w-[68px] text-center text-[18px] font-semibold">{price(s.prix)}</span>
           <button data-prix="plus" aria-label="Augmenter le prix" onClick={() => step(0.5)} className="flex h-11 w-11 items-center justify-center rounded-full border border-line active:scale-90"><Plus size={18} /></button>
         </div>
-        <div className="border-b border-line"><Switch id="rupture" on={s.off} set={(off) => setS({ ...s, off })} label="Expresso martini : en rupture ce soir" /></div>
-        <Switch id="hh" on={s.hh} set={(hh) => setS({ ...s, hh })} label="Happy hour : −20 % sur les créations" />
+        <div className="border-b border-line"><Switch id="rupture" on={s.off} set={(off) => setS({ ...s, off })} label="Expresso martini en rupture" /></div>
+        <Switch id="hh" on={s.hh} set={(hh) => setS({ ...s, hh })} label="Happy hour −20 %" />
       </div>
-      <div className="sticky bottom-[100px] z-20 mt-3 rounded-[22px] shadow-[0_-10px_30px_-12px_rgba(0,0,0,.35)]">
+      <div className="mt-2.5">
         <ClientView>
-          <Row name="Mojito" desc="Rhum Havana 3 ans, citron vert, menthe"><b data-vue="mojito" className="tnum text-[17px] font-semibold">{price(s.prix)}</b></Row>
-          <Row name="Expresso martini" desc="Vodka, Kahlúa, café" off={s.off}><b className="tnum text-[17px] font-semibold">10 €</b></Row>
-          <Row name="Mango chill" desc={s.hh ? 'Happy hour en ce moment' : 'Rhum Bacardi, mangue, coco, gingembre'}>
+          <Row compact name="Mojito"><b data-vue="mojito" className="tnum text-[17px] font-semibold">{price(s.prix)}</b></Row>
+          <Row compact name="Expresso martini" off={s.off}><b className="tnum text-[17px] font-semibold">10 €</b></Row>
+          <Row compact name="Mango chill">
             <span data-vue="mango" className="tnum text-right text-[17px] font-semibold">{s.hh ? <><span className="text-accent">9,60 €</span><s className="ml-2 text-[14px] font-normal text-faint">12 €</s></> : '12 €'}</span>
           </Row>
         </ClientView>
