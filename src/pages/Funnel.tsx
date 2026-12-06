@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, Minus, Plus, RotateCcw } from 'lucide-rea
 import { cx, go, usePersistent } from '../kit'
 import { commercial as C, type OffreId } from '../commercial'
 import { Logo } from './brand'
+import { track } from '../stats'
 
 const TOTAL = 9
 const IDS = Object.keys(C.offres) as OffreId[]
@@ -27,7 +28,7 @@ export default function Funnel({ step: raw }: { step?: string }) {
   const [offer, setOffer] = usePersistent<OffreId | null>('funnel-offre', null)
   const [saved, setSaved] = usePersistent<number>('funnel-etape', 1)
   const resume = useRef(saved).current
-  useEffect(() => { window.scrollTo(0, 0); if (step > 1 || raw) setSaved(step) }, [step]) // eslint-disable-line
+  useEffect(() => { window.scrollTo(0, 0); if (step > 1 || raw) setSaved(step); track('visite'); track(`etape-${step}`) }, [step]) // eslint-disable-line
   useEffect(() => { const b = document.body.style.background; document.body.style.background = step === 1 ? '#131f1a' : '#f6f1e7'; return () => { document.body.style.background = b } }, [step])
   const to = (n: number) => go(`decouvrir/${n}`)
 
@@ -48,7 +49,7 @@ export default function Funnel({ step: raw }: { step?: string }) {
         {step === 4 && <Engagements />}
         {step === 5 && <CommandeTable />}
         {step === 6 && <Simulateur />}
-        {step === 7 && <Offres offer={offer} choose={(o) => { setOffer(o); to(8) }} />}
+        {step === 7 && <Offres offer={offer} choose={(o) => { setOffer(o); track(`offre-${o}`); to(8) }} />}
         {step === 8 && <Garantie />}
         {step === 9 && <Conversion offer={offer} setOffer={setOffer} />}
       </main>
@@ -142,7 +143,7 @@ function AvantApres() {
       <ul className="mt-7 grid gap-x-6 gap-y-3 text-[17px] font-medium sm:grid-cols-2">
         {['Lecture immédiate', 'Rubriques facilement accessibles', 'Prix clairement visibles', 'Aucune application à installer'].map((t) => <li key={t} className="flex items-center gap-3"><Check size={18} className="shrink-0 text-gold" strokeWidth={3} />{t}</li>)}
       </ul>
-      <a data-essai href="#/" onClick={() => { sessionStorage.setItem('akazha-retour', '2'); sessionStorage.setItem('akazha-carte-seule', '1') }} className="mt-7 flex min-h-[58px] items-center justify-center rounded-full border-2 border-accent px-6 text-center text-[17px] font-bold text-accent">Essayer la carte comme un client</a>
+      <a data-essai href="#/" onClick={() => { sessionStorage.setItem('akazha-retour', '2'); sessionStorage.setItem('akazha-carte-seule', '1'); track('essai-carte') }} className="mt-7 flex min-h-[58px] items-center justify-center rounded-full border-2 border-accent px-6 text-center text-[17px] font-bold text-accent">Essayer la carte comme un client</a>
       <p className="mt-2 text-center text-[14px] text-muted">La carte s’ouvre en mode consultation. Un bouton en haut vous ramène ici.</p>
       <Photo src={C.photos.cocktail} alt="Un cocktail posé sur un comptoir" className="mt-8 h-44 sm:h-60" />
       <Credit />
@@ -156,7 +157,7 @@ function Patron() {
   const [s, setS] = usePersistent('funnel-patron', P0)
   const [flash, setFlash] = useState<{ id: string; n: number }>({ id: '', n: 0 })
   const MSG: Record<string, string> = { '': 'À vous : touchez, la carte du client change aussitôt.', prix: 'Plus besoin de refaire votre carte pour modifier un tarif.', rupture: 'Évitez les commandes impossibles à servir.', hh: 'Vos offres s’activent automatiquement aux horaires que vous choisissez.' }
-  const act = (id: string, next: typeof P0) => { setS(next); setFlash((f) => ({ id, n: f.n + 1 })) }
+  const act = (id: string, next: typeof P0) => { track('demo-patron'); setS(next); setFlash((f) => ({ id, n: f.n + 1 })) }
   const changed = s.prix !== P0.prix || s.off || s.hh
   const step = (d: number) => act('prix', { ...s, prix: Math.min(30, Math.max(1, Math.round((s.prix + d) * 2) / 2)) })
   const remise = C.demo.happy.prix * (1 - C.demo.happy.remise / 100)
@@ -237,7 +238,7 @@ function CommandeTable() {
   const count = Object.values(cart).reduce((a, b) => a + b, 0)
   const total = M.reduce((s, m) => s + (cart[m.id] ?? 0) * m.prix, 0)
   const push = (t: Omit<Ticket, 'id' | 'etat'>) => setBar((b) => [{ ...t, id: Date.now(), etat: 0 }, ...b])
-  const send = () => { push({ text: M.filter((m) => cart[m.id]).map((m) => `${cart[m.id]} × ${m.nom}`).join(', '), total, kind: 'commande' }); setCart({}) }
+  const send = () => { track('commande-simulee'); push({ text: M.filter((m) => cart[m.id]).map((m) => `${cart[m.id]} × ${m.nom}`).join(', '), total, kind: 'commande' }); setCart({}) }
   const last = bar.find((t) => t.kind === 'commande')
   const advance = (id: number) => setBar((b) => b.map((t) => (t.id === id ? { ...t, etat: Math.min(2, t.etat + 1) as Ticket['etat'] } : t)))
   return (
@@ -246,7 +247,7 @@ function CommandeTable() {
       <H>Et si votre carte pouvait aussi faciliter le service ?</H>
       <Lead>Une possibilité à activer uniquement le jour où vous le souhaitez.</Lead>
       <Photo src={C.photos.bar} alt="Un cocktail sur un comptoir de bar" className="mt-6 h-36 sm:h-52" />
-      <div className="mt-5 rounded-[20px] border border-line bg-surface px-4"><Switch id="commande" on={on} set={(v) => { setOn(v); if (!v) { setCart({}); setBar([]) } }} label="Autoriser la commande directement depuis la table" sub={on ? 'Activée pour cette démonstration.' : 'Désactivée : vos clients voient une simple carte.'} /></div>
+      <div className="mt-5 rounded-[20px] border border-line bg-surface px-4"><Switch id="commande" on={on} set={(v) => { setOn(v); if (v) track('demo-commande'); else { setCart({}); setBar([]) } }} label="Autoriser la commande directement depuis la table" sub={on ? 'Activée pour cette démonstration.' : 'Désactivée : vos clients voient une simple carte.'} /></div>
       <div className="mt-5 grid gap-5 md:grid-cols-2">
         <Device label={`Téléphone du client · table ${C.table}`}>
           <div className="night px-4">
@@ -324,7 +325,7 @@ const Res = ({ id, label, value, big }: { id: string; label: string; value: stri
 
 function Simulateur() {
   const [s, setS] = usePersistent<Sim>('funnel-sim2', S0)
-  const up = (k: keyof Sim) => (n: number) => setS({ ...s, [k]: Number.isFinite(n) ? n : S0[k] })
+  const up = (k: keyof Sim) => (n: number) => { track('simulateur'); setS({ ...s, [k]: Number.isFinite(n) ? n : S0[k] }) }
   const r = simulate(s)
   const scen = [1, 3, 5].map((h) => ({ h, ...simulate(s, h) }))
   const top = Math.max(1, ...scen.map((x) => x.caSupp))
@@ -480,12 +481,12 @@ function Conversion({ offer, setOffer }: { offer: OffreId | null; setOffer: (o: 
         <label className="block text-[15px] font-bold">Adresse mail<input data-champ="mail" type="email" name="email" autoComplete="email" inputMode="email" value={f.mail} onChange={(e) => setF({ ...f, mail: e.target.value })} className={field} /></label>
         <label className="block text-[15px] font-bold">Téléphone <span className="font-medium text-muted">(facultatif)</span><input data-champ="tel" type="tel" name="tel" autoComplete="tel" inputMode="tel" value={f.tel} onChange={(e) => setF({ ...f, tel: e.target.value })} className={field} /></label>
       </div>
-      <a data-devis href={devis} className="mt-6 flex min-h-[60px] items-center justify-center rounded-full bg-accent px-6 py-3 text-center text-[17px] leading-snug font-bold text-accent-ink">Recevoir ma proposition personnalisée</a>
-      <a data-echange href={echange} className="mt-3 flex min-h-[60px] items-center justify-center rounded-full border-2 border-accent px-6 py-3 text-center text-[17px] leading-snug font-bold text-accent">Échanger avec {C.contact.prenom}</a>
+      <a data-devis href={devis} onClick={() => track('devis')} className="mt-6 flex min-h-[60px] items-center justify-center rounded-full bg-accent px-6 py-3 text-center text-[17px] leading-snug font-bold text-accent-ink">Recevoir ma proposition personnalisée</a>
+      <a data-echange href={echange} onClick={() => track('echange')} className="mt-3 flex min-h-[60px] items-center justify-center rounded-full border-2 border-accent px-6 py-3 text-center text-[17px] leading-snug font-bold text-accent">Échanger avec {C.contact.prenom}</a>
       <p className="mt-4 text-[15px] leading-relaxed text-muted">Ces boutons ouvrent votre messagerie avec un message déjà rédigé, que vous envoyez vous-même. Rien n’est transmis ni enregistré par cette page. Votre demande ne constitue pas un engagement d’achat, et aucun paiement n’est demandé en ligne.</p>
       <p className="mt-6 border-t border-line pt-5 text-[17px]">Vous préférez écrire ou appeler directement ?</p>
       <a href={`mailto:${C.contact.mail}`} className="flex min-h-[48px] items-center text-[17px] font-bold underline underline-offset-4">{C.contact.mail}</a>
-      <a data-tel href={`tel:${C.contact.telHref}`} className="flex min-h-[48px] items-center text-[17px] font-bold underline underline-offset-4">{C.contact.tel} · {C.contact.prenom}</a>
+      <a data-tel href={`tel:${C.contact.telHref}`} onClick={() => track('appel')} className="flex min-h-[48px] items-center text-[17px] font-bold underline underline-offset-4">{C.contact.tel} · {C.contact.prenom}</a>
       <Credit />
     </>
   )

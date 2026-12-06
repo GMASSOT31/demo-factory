@@ -4,12 +4,14 @@ import { AuthGate, resetDemo, useRoute } from './kit'
 import Client from './pages/Client'
 import Admin from './pages/Admin'
 import Funnel from './pages/Funnel'
+import Suivi from './pages/Suivi'
 import { Logo } from './pages/brand'
 
 export default function App() {
   const { page, param } = useRoute('')
   if (page.startsWith('admin')) return <AuthGate icon={ChefHat} points={['Une rupture ? Un geste, et le plat disparaît de la carte', 'Les prix se changent en touchant le prix', 'Les commandes des tables arrivent ici']}><Admin page={page} /></AuthGate>
   if (page === 'decouvrir') return <Funnel step={param} />
+  if (page === 'suivi') return <Suivi />
   if (page === 'demo') return <Intro />
   return <Client />
 }
