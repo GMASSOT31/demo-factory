@@ -60,7 +60,7 @@ function Service() {
         {list.map((o) => (
           <Card key={o.id} className={cx(o.status === 'nouvelle' && 'border-accent/40 ring-4 ring-accent/[0.06]')}>
             <div data-order={o.num} className="flex items-start justify-between gap-3">
-              <div><p className="font-display text-[22px] leading-none font-semibold">Table {o.table}</p><p className="mt-1.5 text-[13px] text-muted">Commande n° {o.num} · {minutes(o.at)}</p></div>
+              <div><p className="font-display text-[22px] leading-none font-semibold">Table {o.table}{o.who && <span className="text-accent"> · {o.who}</span>}</p><p className="mt-1.5 text-[13px] text-muted">Commande n° {o.num} · {minutes(o.at)}</p></div>
               <span className="tnum text-lg font-semibold">{euro(o.total)}</span>
             </div>
             <ul className="mt-4 space-y-1.5 text-[15px]">

@@ -13,6 +13,7 @@ export default function Client() {
   const orders = useCollection<Order>('orders', seedOrders)
   const calls = useCollection<Call>('calls', seedCalls)
   const [cart, setCart] = usePersistent<Line[]>('cart', [])
+  const [who, setWho] = usePersistent<string>('prenom', '')
   const table = useMemo(() => new URLSearchParams(location.search).get('table') ?? '12', [])
   const hh = happyNow(settings)
   const [openCat, setOpenCat] = useState<string | null>(null)
@@ -49,7 +50,7 @@ export default function Client() {
   }
   const send = () => {
     if (!cart.length) return
-    orders.add({ num: Math.max(0, ...orders.items.map((o) => o.num)) + 1, table, lines: cart, total, status: 'nouvelle', at: Date.now(), mine: true })
+    orders.add({ num: Math.max(0, ...orders.items.map((o) => o.num)) + 1, table, lines: cart, total, status: 'nouvelle', at: Date.now(), mine: true, who: who.trim() || undefined })
     setCart([]); setSheet('suivi')
   }
   const call = (kind: Call['kind']) => { calls.add({ table, kind, at: Date.now(), done: false }); say(kind === 'serveur' ? 'Un serveur arrive' : 'L’addition arrive', 2200) }
@@ -143,6 +144,7 @@ export default function Client() {
       {sheet === 'cart' && (
         <Sheet title="Ma commande" sub={`Table ${table}`} onClose={() => setSheet(null)}
           footer={<>
+            <input data-who value={who} onChange={(e) => setWho(e.target.value.slice(0, 20))} autoComplete="given-name" placeholder="Votre prénom (facultatif)" className="mb-3 h-12 w-full rounded-full border border-line bg-bg px-5 text-[15px] outline-none placeholder:text-faint focus:border-accent" />
             <div className="mb-3 flex items-baseline justify-between"><span className="text-muted">Total</span><span className="tnum font-display text-[28px] font-medium">{euro(total)}</span></div>
             <button data-send onClick={send} disabled={!cart.length} className="h-14 w-full rounded-full bg-accent text-base font-semibold text-accent-ink transition active:scale-[0.98] disabled:opacity-40">Envoyer au bar</button>
             <p className="mt-2.5 text-center text-xs text-faint">Vous réglez à la fin, comme d’habitude.</p>

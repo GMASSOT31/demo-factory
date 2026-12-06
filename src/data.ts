@@ -10,7 +10,7 @@ export type Item = {
 }
 export type Category = { id: string; name: string; group: 'boire' | 'manger'; note?: string }
 export type Line = { itemId: string; name: string; variant?: string; unit: number; qty: number; note?: string }
-export type Order = { id: string; num: number; table: string; lines: Line[]; total: number; status: 'nouvelle' | 'preparation' | 'servie'; at: number; mine?: boolean }
+export type Order = { id: string; num: number; table: string; lines: Line[]; total: number; status: 'nouvelle' | 'preparation' | 'servie'; at: number; who?: string; mine?: boolean }
 export type Call = { id: string; table: string; kind: 'serveur' | 'addition'; at: number; done: boolean }
 export type Settings = {
   announce: string; ordering: boolean
