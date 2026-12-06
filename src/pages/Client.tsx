@@ -1,6 +1,6 @@
 // Côté client : la carte comme un sommaire. On touche une rubrique, on touche +, on envoie.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Bell, Check, ChevronDown, Clock, Minus, Plus, Receipt, X } from 'lucide-react'
+import { ArrowLeft, Bell, Check, ChevronDown, Clock, Minus, Plus, Receipt, X } from 'lucide-react'
 import { cx, useCollection, usePersistent } from '../kit'
 import { categories, defaultSettings, euro, happyNow, hhEligible, items as seedItems, priceOf, seedCalls, seedOrders, type Call, type Item, type Line, type Order, type Settings } from '../data'
 import { Logo } from './brand'
@@ -19,6 +19,7 @@ export default function Client() {
   const [openCat, setOpenCat] = useState<string | null>(null)
   const [sheet, setSheet] = useState<null | 'cart' | 'suivi'>(null)
   const [flash, setFlash] = useState('')
+  const back = useMemo(() => sessionStorage.getItem('akazha-retour'), [])
 
   useEffect(() => { const b = document.body.style.background; document.body.style.background = '#15110d'; return () => { document.body.style.background = b } }, [])
 
@@ -62,6 +63,7 @@ export default function Client() {
 
   return (
     <div className="night min-h-full pb-32">
+      {back && <a data-retour href={`#/decouvrir/${back}`} onClick={() => sessionStorage.removeItem('akazha-retour')} className="sticky top-0 z-30 flex min-h-[52px] items-center justify-center gap-2 bg-accent px-4 text-[16px] font-semibold text-accent-ink"><ArrowLeft size={18} /> Revenir à la présentation</a>}
       <div className="mx-auto max-w-[560px]">
         <header className="relative overflow-hidden px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-5">
           <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(90% 90% at 85% -20%, rgba(227,207,164,.18), transparent 60%)' }} />
