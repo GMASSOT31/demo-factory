@@ -1,10 +1,10 @@
 {
   "slug": "akazha",
   "name": "Ākāzha",
-  "tagline": "La carte, commandée depuis la table",
-  "description": "Tapas & drinks à Plaisance-du-Touch : découvrez la carte, laissez-vous guider et commandez depuis votre table.",
-  "color": "#4a3526",
+  "tagline": "Une carte à la hauteur de votre ambiance",
+  "description": "Une proposition personnalisée pour Ākāzha : une carte plus élégante, plus simple et plus évolutive, à découvrir en trois minutes.",
+  "color": "#1e3029",
   "public": true,
   "ogPath": "#/",
-  "ogNote": "Ouvrir la carte →"
+  "ogNote": "Découvrir en 3 minutes →"
 }

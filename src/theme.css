@@ -26,18 +26,25 @@
 }
 .night ::selection { background: rgba(227, 207, 164, 0.3); }
 
-/* Présentation commerciale (#/decouvrir) : vert profond, ivoire, sable, doré discret, anthracite. */
-@theme inline { --color-gold: var(--gold); }
-:root { --gold: #a07a35; }
+/* Présentation commerciale (#/decouvrir) : vert profond, ivoire, doré, terracotta, anthracite. */
+@theme inline { --color-gold: var(--gold); --color-terracotta: var(--terracotta); }
+:root { --gold: #b99a65; --terracotta: #a65f43; }
 .funnel {
-  --bg: #f6f1e7; --surface: #fffdf8; --ink: #1f2421; --muted: #555c56; --faint: #8b9189; --line: #ddd3bd;
-  --accent: #1f3a2e; --accent-ink: #f6f1e7; --accent-soft: #e3e6d8; --gold: #9a7430;
-  background: var(--bg); color: var(--ink);
+  --bg: #f6f1e7; --surface: #fffdf8; --ink: #222222; --muted: #55594f; --faint: #8a8d82; --line: #dcd2bc;
+  --accent: #1e3029; --accent-ink: #f6f1e7; --accent-soft: #e2e6da; --gold: #8f7138; --terracotta: #a65f43;
+  --font-heading: "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, serif;
+  --font-body: "Manrope Variable", Manrope, ui-sans-serif, system-ui, sans-serif;
+  --heading-tracking: -0.005em;
+  background: var(--bg); color: var(--ink); font-family: var(--font-body);
 }
 .funnel-dark {
-  --bg: #16291f; --surface: #1d3528; --ink: #f6f1e7; --muted: #c5ccc0; --faint: #8fa094; --line: #2f4a3b;
-  --accent: #e6d3a3; --accent-ink: #16291f; --gold: #d9bd7c;
+  --bg: #131f1a; --surface: #1e3029; --ink: #f6f1e7; --muted: #cfd3c6; --faint: #a3aa9c; --line: #33473d;
+  --accent: #e6d3a3; --accent-ink: #1e3029; --gold: #d3b680;
+  background: transparent;
 }
+.funnel .bg-accent { --gold: #d3b680; }
+/* Les aperçus de la carte gardent l'apparence réelle de la carte client. */
+.funnel .night { --font-heading: "Fraunces Variable", Georgia, serif; --font-body: "Inter Variable", ui-sans-serif, system-ui, sans-serif; font-family: var(--font-body); }
 .funnel-range { -webkit-appearance: none; appearance: none; height: 44px; background: transparent; cursor: pointer; }
 .funnel-range::-webkit-slider-runnable-track { height: 8px; border-radius: 8px; background: var(--line); }
 .funnel-range::-moz-range-track { height: 8px; border-radius: 8px; background: var(--line); }
@@ -45,3 +52,7 @@
 .funnel-range::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); border: 3px solid var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .funnel-range:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
 .funnel summary::-webkit-details-marker { display: none; }
+.funnel :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+@keyframes funnel-ok { 0% { opacity: 0; transform: translateY(-50%) scale(.7); } 15% { opacity: 1; transform: translateY(-50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+.funnel-ok { animation: funnel-ok 1.5s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .funnel-ok { animation-duration: 0.01s; } }

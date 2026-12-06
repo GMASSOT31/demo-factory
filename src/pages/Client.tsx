@@ -9,7 +9,9 @@ const STEPS: [Order['status'], string, string][] = [['nouvelle', 'Reçue au bar'
 
 export default function Client() {
   const menu = useCollection<Item>('items', seedItems)
-  const [settings] = usePersistent<Settings>('settings', defaultSettings)
+  const [stored] = usePersistent<Settings>('settings', defaultSettings)
+  // Ouverte depuis la présentation commerciale : carte simple, sans commande.
+  const settings = useMemo(() => (sessionStorage.getItem('akazha-carte-seule') ? { ...stored, ordering: false } : stored), [stored])
   const orders = useCollection<Order>('orders', seedOrders)
   const calls = useCollection<Call>('calls', seedCalls)
   const [cart, setCart] = usePersistent<Line[]>('cart', [])
@@ -63,7 +65,7 @@ export default function Client() {
 
   return (
     <div className="night min-h-full pb-32">
-      {back && <a data-retour href={`#/decouvrir/${back}`} onClick={() => sessionStorage.removeItem('akazha-retour')} className="sticky top-0 z-30 flex min-h-[52px] items-center justify-center gap-2 bg-accent px-4 text-[16px] font-semibold text-accent-ink"><ArrowLeft size={18} /> Revenir à la présentation</a>}
+      {back && <a data-retour href={`#/decouvrir/${back}`} onClick={() => { sessionStorage.removeItem('akazha-retour'); sessionStorage.removeItem('akazha-carte-seule') }} className="sticky top-0 z-30 flex min-h-[52px] items-center justify-center gap-2 bg-accent px-4 text-[16px] font-semibold text-accent-ink"><ArrowLeft size={18} /> Revenir à la présentation</a>}
       <div className="mx-auto max-w-[560px]">
         <header className="relative overflow-hidden px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-5">
           <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(90% 90% at 85% -20%, rgba(227,207,164,.18), transparent 60%)' }} />
